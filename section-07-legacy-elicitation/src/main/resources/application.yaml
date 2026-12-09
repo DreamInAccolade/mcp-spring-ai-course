@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: legacy-elicitation
+  ai:
+    mcp:
+      server:
+        name: legacy-elicitation
+        version: 0.1.0
+        protocol: STREAMABLE   # 2025-11-25 clients (Inspector, Claude Desktop)

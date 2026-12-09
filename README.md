@@ -15,7 +15,9 @@ Course code for the Udemy course. You build **SupportHub MCP**, a help desk MCP 
 | `section-03-hello-mcp/` | 3.1-3.7 | First MCP server: greeting + time tools, STDIO profile |
 | `section-04-supporthub-mcp/` | 4.1-4.7 | SupportHub backend: Spring Boot 4.2, PostgreSQL, Flyway, Testcontainers |
 | `section-05-async-mcp/` | 5.10 | Async tools with WebFlux and `Mono` |
-| `supporthub-mcp/` | 5.1-6.8 | SupportHub MCP server: tools, structured output, progress, resources, prompts, completions, dynamic tools |
+| `supporthub-mcp/` | 5.1-6.8 | SupportHub MCP server: tools, structured output, progress, resources, prompts, completions, dynamic tools (Streamable HTTP) |
+| `section-07-supporthub-mcp-modern/` | 7.2-7.5 | SupportHub on the 2026-07-28 MODERN protocol: close_ticket / reopen_ticket with multi round-trip requests, requestState, capabilities |
+| `section-07-legacy-elicitation/` | 7.6 | Elicitation the 2025-11-25 way (Streamable HTTP + McpSyncRequestContext) |
 
 ## Run SupportHub
 ```bash
@@ -32,3 +34,5 @@ cd supporthub-mcp
 ```
 
 Each section folder is a complete, runnable Maven project.
+
+Note: MCP Inspector does not speak the MODERN protocol yet, so the Section 7 server is tested with the modern Java client (`./mvnw test`).

@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: supporthub-mcp
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  ai:
+    mcp:
+      server:
+        name: supporthub-mcp
+        version: 0.1.0
+        protocol: MODERN
+        modern:
+          request-state-secret: ${MCP_STATE_SECRET:}
+          list-ttl: 5m
+        instructions: >
+          Help desk tools for SupportHub: tickets,
+          customers and knowledge base articles.
