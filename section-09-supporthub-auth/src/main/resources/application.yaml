@@ -1,6 +1,11 @@
 server:
   port: 9000
 spring:
+  ai:
+    mcp:
+      authorizationserver:
+        dynamic-client-registration:
+          enabled: false
   application:
     name: supporthub-auth
   security:
