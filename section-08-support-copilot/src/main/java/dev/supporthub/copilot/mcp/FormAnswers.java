@@ -27,7 +27,9 @@ class FormAnswers {
                 : (String) toolContext.getContext().get("conversationId");
         log.info("SupportHub asks: {}", request.message());
 
-        boolean confirmForm = request.requestedSchema().toString().contains("confirm");
+        boolean confirmForm = request.requestedSchema()
+                .get("properties") instanceof Map<?, ?> p
+                && p.containsKey("confirm");
         if (confirmForm && approvals.isOpen(conversationId)) {
             return ElicitResult.accept(Map.of("confirm", true));
         }

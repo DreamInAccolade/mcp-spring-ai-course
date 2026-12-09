@@ -22,7 +22,7 @@ class CopilotConfig {
             SyncMcpToolCallbackProvider mcpTools, ChatMemory memory) {
         return builder
                 .defaultSystem(SYSTEM_PROMPT)
-                .defaultToolCallbacks(mcpTools)
+                .defaultTools(mcpTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(memory).build())
                 .build();
     }

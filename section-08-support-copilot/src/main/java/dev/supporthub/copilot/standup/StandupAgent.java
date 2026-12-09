@@ -1,6 +1,7 @@
 package dev.supporthub.copilot.standup;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
@@ -35,12 +36,12 @@ public class StandupAgent {
     }
 
     public String standup() {
-        ToolCallback[] readOnly = Arrays.stream(mcpTools.getToolCallbacks())
+        List<ToolCallback> readOnly = Arrays.stream(mcpTools.getToolCallbacks())
                 .filter(t -> READ_ONLY_TOOLS.contains(t.getToolDefinition().name()))
-                .toArray(ToolCallback[]::new);
+                .toList();
         return chat.prompt()
                 .user(PROMPT)
-                .toolCallbacks(readOnly)
+                .tools(readOnly)
                 .call()
                 .content();
     }
