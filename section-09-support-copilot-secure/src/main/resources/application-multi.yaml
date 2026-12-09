@@ -1,0 +1,14 @@
+# Lecture 8.4: a second MCP server, started by the copilot over STDIO.
+# Build it first: cd section-03-hello-mcp && ./mvnw package
+spring:
+  ai:
+    mcp:
+      client:
+        stdio:
+          connections:
+            hello:
+              command: java
+              args:
+                - -jar
+                - ${HELLO_MCP_JAR:../section-03-hello-mcp/target/hello-mcp-0.0.1-SNAPSHOT.jar}
+                - --spring.profiles.active=stdio

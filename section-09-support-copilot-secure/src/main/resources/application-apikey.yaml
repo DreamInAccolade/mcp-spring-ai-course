@@ -1,0 +1,2 @@
+supporthub:
+  api-key: ${SUPPORTHUB_API_KEY}

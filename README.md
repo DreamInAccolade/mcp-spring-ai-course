@@ -46,3 +46,22 @@ cd section-08-support-copilot && ./mvnw spring-boot:run          # http://localh
 Never commit your API key. `CopilotLiveTest` calls the real Claude API and runs only when `ANTHROPIC_API_KEY` is set.
 
 Note: MCP Inspector does not speak the MODERN protocol yet, so the Section 7 server is tested with the modern Java client (`./mvnw test`).
+
+## Run the secured stack (Section 9)
+Three projects: an authorization server (:9000), SupportHub as an OAuth resource server (:8080) and the Copilot (:8081).
+```bash
+# 1. authorization server
+export COPILOT_CLIENT_SECRET=choose-a-local-secret READONLY_CLIENT_SECRET=choose-another
+cd section-09-supporthub-auth && ./mvnw spring-boot:run
+
+# 2. SupportHub, OAuth profile (new terminal; needs Docker for Postgres)
+export MCP_STATE_SECRET=at-least-32-characters-of-random-text
+cd section-09-supporthub-mcp-secure && ./mvnw spring-boot:run -Dspring-boot.run.profiles=oauth
+
+# 3. Copilot, OAuth profile (new terminal)
+export ANTHROPIC_API_KEY=... COPILOT_CLIENT_SECRET=choose-a-local-secret
+cd section-09-support-copilot-secure && ./mvnw spring-boot:run -Dspring-boot.run.profiles=oauth
+```
+SupportHub profiles: none = open (local only), `apikey` (set `SUPPORTHUB_API_KEY_ID` and `SUPPORTHUB_API_KEY_SECRET`; the Copilot's `apikey` profile reads `SUPPORTHUB_API_KEY` as `id.secret`), `oauth`.
+Secrets have no default on purpose: the application does not start without them. Never commit them.
+Every tool call writes one `AUDIT` log line: tool, caller, outcome, milliseconds.

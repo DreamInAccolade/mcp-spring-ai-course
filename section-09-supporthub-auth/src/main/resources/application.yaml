@@ -1,0 +1,30 @@
+server:
+  port: 9000
+spring:
+  application:
+    name: supporthub-auth
+  security:
+    oauth2:
+      authorizationserver:
+        client:
+          support-copilot:
+            registration:
+              client-id: support-copilot
+              client-secret: "{noop}${COPILOT_CLIENT_SECRET}"
+              client-authentication-methods:
+                - client_secret_basic
+              authorization-grant-types:
+                - client_credentials
+              scopes:
+                - tickets.read
+                - tickets.write
+          readonly-bot:
+            registration:
+              client-id: readonly-bot
+              client-secret: "{noop}${READONLY_CLIENT_SECRET}"
+              client-authentication-methods:
+                - client_secret_basic
+              authorization-grant-types:
+                - client_credentials
+              scopes:
+                - tickets.read
