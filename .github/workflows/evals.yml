@@ -9,6 +9,9 @@ on:
 
 jobs:
   tool-choice:
+    # The nightly run stays off until you set the repository
+    # variable NIGHTLY_EVALS to true.
+    if: github.event_name == 'workflow_dispatch' || vars.NIGHTLY_EVALS == 'true'
     runs-on: ubuntu-latest
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
