@@ -1,0 +1,30 @@
+name: Evals
+
+# Real model calls cost money and can be flaky:
+# run them on demand and once a night, never on every push.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+jobs:
+  tool-choice:
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Start SupportHub
+        working-directory: section-10-supporthub-mcp-tested
+        run: |
+          ./mvnw -B -q spring-boot:run > supporthub.log 2>&1 &
+          timeout 180 bash -c 'until grep -q "Started SupportHub" supporthub.log; do sleep 2; done'
+      - name: Run the evals
+        if: env.ANTHROPIC_API_KEY != ''
+        working-directory: section-10-support-copilot-evals
+        run: ./mvnw -B test -Dtest=ToolChoiceEvalTest

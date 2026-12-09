@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support Copilot</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; color: #1f2937; }
+  h1 { font-size: 1.4rem; }
+  #log { border: 1px solid #d1d5db; border-radius: 8px; padding: 1rem; min-height: 320px; }
+  .me { color: #1d4ed8; margin: .6rem 0; }
+  .bot { white-space: pre-wrap; margin: .6rem 0; }
+  .ask { background: #fef3c7; border-radius: 6px; padding: .6rem; margin: .6rem 0; }
+  form { display: flex; gap: .5rem; margin-top: 1rem; }
+  input { flex: 1; padding: .6rem; font-size: 1rem; }
+  button { padding: .6rem 1rem; font-size: 1rem; }
+</style>
+</head>
+<body>
+<h1>Support Copilot</h1>
+<div id="log"></div>
+<form id="form">
+  <input id="msg" placeholder="Ask about tickets..." autocomplete="off">
+  <button>Send</button>
+</form>
+<script>
+const id = crypto.randomUUID();
+const log = document.getElementById('log');
+
+function line(cls, text) {
+  const div = document.createElement('div');
+  div.className = cls;
+  div.textContent = text;
+  log.appendChild(div);
+  return div;
+}
+
+function showPending(reply) {
+  if (!reply.pending.length) return;
+  const calls = reply.pending.map(c => c.tool + ' ' + c.arguments).join(', ');
+  const box = line('ask', 'The copilot wants to run: ' + calls + ' ');
+  for (const allowed of [true, false]) {
+    const b = document.createElement('button');
+    b.textContent = allowed ? 'Allow' : 'Deny';
+    b.onclick = async () => {
+      box.remove();
+      const decisions = {};
+      reply.pending.forEach(c => decisions[c.key] = allowed);
+      const res = await fetch('/api/chat/' + id + '/decisions', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(decisions)});
+      const next = await res.json();
+      line('bot', next.text);
+      showPending(next);
+    };
+    box.appendChild(b);
+  }
+}
+
+document.getElementById('form').onsubmit = (e) => {
+  e.preventDefault();
+  const input = document.getElementById('msg');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  line('me', text);
+  const answer = line('bot', '');
+  const source = new EventSource('/api/chat/' + id + '/stream?message='
+      + encodeURIComponent(text));
+  source.addEventListener('text', (ev) => { answer.textContent += ev.data; });
+  source.addEventListener('pending', (ev) => { showPending(JSON.parse(ev.data)); });
+  source.onerror = () => source.close();
+};
+</script>
+</body>
+</html>

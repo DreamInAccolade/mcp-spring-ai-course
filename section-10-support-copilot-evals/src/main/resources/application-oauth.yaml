@@ -1,0 +1,16 @@
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          supporthub:
+            provider: supporthub-auth
+            client-id: support-copilot
+            client-secret: ${COPILOT_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+            scope:
+              - tickets.read
+              - tickets.write
+        provider:
+          supporthub-auth:
+            token-uri: ${SUPPORTHUB_TOKEN_URI:http://localhost:9000/oauth2/token}

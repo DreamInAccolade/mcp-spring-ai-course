@@ -65,3 +65,15 @@ cd section-09-support-copilot-secure && ./mvnw spring-boot:run -Dspring-boot.run
 SupportHub profiles: none = open (local only), `apikey` (set `SUPPORTHUB_API_KEY_ID` and `SUPPORTHUB_API_KEY_SECRET`; the Copilot's `apikey` profile reads `SUPPORTHUB_API_KEY` as `id.secret`), `oauth`.
 Secrets have no default on purpose: the application does not start without them. Never commit them.
 Every tool call writes one `AUDIT` log line: tool, caller, outcome, milliseconds.
+
+## Tests and CI (Section 10)
+```bash
+cd section-10-supporthub-mcp-tested
+./mvnw test                               # unit, integration, security and contract tests (Docker needed)
+./mvnw test -Dcontract.update=true        # accept a change of the tool contract (src/test/resources/contract/tools.json)
+```
+Evals (real Claude calls, SupportHub must run on :8080 without a security profile):
+```bash
+cd section-10-support-copilot-evals && ./mvnw test -Dtest=ToolChoiceEvalTest
+```
+`.github/workflows/ci.yml` runs the server tests on every push; `evals.yml` runs the evals on demand and nightly, and needs the repository secret `ANTHROPIC_API_KEY`.
