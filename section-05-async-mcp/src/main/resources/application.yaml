@@ -1,0 +1,8 @@
+spring:
+  ai:
+    mcp:
+      server:
+        name: async-mcp
+        version: 0.0.1
+        protocol: STREAMABLE
+        type: ASYNC
