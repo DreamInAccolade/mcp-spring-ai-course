@@ -1,0 +1,10 @@
+# Lecture 8.3: run the agent on a local model.
+# Add spring-ai-starter-model-ollama to pom.xml, then: ollama pull qwen3
+spring:
+  ai:
+    model:
+      chat: ollama
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: qwen3

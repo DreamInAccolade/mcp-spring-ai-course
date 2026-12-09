@@ -18,6 +18,7 @@ Course code for the Udemy course. You build **SupportHub MCP**, a help desk MCP 
 | `supporthub-mcp/` | 5.1-6.8 | SupportHub MCP server: tools, structured output, progress, resources, prompts, completions, dynamic tools (Streamable HTTP) |
 | `section-07-supporthub-mcp-modern/` | 7.2-7.5 | SupportHub on the 2026-07-28 MODERN protocol: close_ticket / reopen_ticket with multi round-trip requests, requestState, capabilities |
 | `section-07-legacy-elicitation/` | 7.6 | Elicitation the 2025-11-25 way (Streamable HTTP + McpSyncRequestContext) |
+| `section-08-support-copilot/` | 8.1-8.10 | Support Copilot: a Spring AI agent (Claude) that uses SupportHub over the MODERN protocol: chat API with memory, tool confirmations, call limits, form answers, streaming chat page, standup lab |
 
 ## Run SupportHub
 ```bash
@@ -34,5 +35,14 @@ cd supporthub-mcp
 ```
 
 Each section folder is a complete, runnable Maven project.
+
+## Run Support Copilot (Section 8)
+```bash
+cd section-07-supporthub-mcp-modern && ./mvnw spring-boot:run   # SupportHub on :8080
+# new terminal
+export ANTHROPIC_API_KEY=...        # PowerShell: $env:ANTHROPIC_API_KEY="..."
+cd section-08-support-copilot && ./mvnw spring-boot:run          # http://localhost:8081
+```
+Never commit your API key. `CopilotLiveTest` calls the real Claude API and runs only when `ANTHROPIC_API_KEY` is set.
 
 Note: MCP Inspector does not speak the MODERN protocol yet, so the Section 7 server is tested with the modern Java client (`./mvnw test`).
