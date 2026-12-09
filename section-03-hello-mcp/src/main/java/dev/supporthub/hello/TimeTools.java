@@ -3,6 +3,7 @@ package dev.supporthub.hello;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -12,7 +13,8 @@ import org.springframework.stereotype.Component;
 public class TimeTools {
 
     private static final DateTimeFormatter FORMAT =
-            DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, HH:mm");
+            DateTimeFormatter.ofPattern(
+                    "EEEE d MMMM yyyy, HH:mm", Locale.ENGLISH);
 
     @McpTool(name = "time_in_city",
              description = """

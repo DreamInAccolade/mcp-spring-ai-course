@@ -3,7 +3,7 @@
 Course code for the Udemy course. You build **SupportHub MCP**, a help desk MCP server (tickets, customers, knowledge base), step by step.
 
 ## Versions
-- Java 25 (21+ works), Maven 3.9+ (wrapper included in SupportHub)
+- Java 25 (Java 21 is the minimum: `section-03-hello-mcp` targets 25 like the video, the other projects target 21), Maven wrapper included in every project
 - Spring Boot 4.2.0, Spring AI 2.1.0 (MCP Java SDK 2.2.0)
 - MCP transport: Streamable HTTP (`spring.ai.mcp.server.protocol=STREAMABLE`); the stateless MODERN protocol comes later in the course
 - Docker (PostgreSQL 18 via Docker Compose and Testcontainers)
