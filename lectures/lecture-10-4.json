@@ -1,0 +1,288 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "10.4",
+ "title": "LLM evals: does the model pick the right tool",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 10  ·  Lecture 4",
+    "title": "Evals",
+    "subtitle": "Does the model pick the right tool?",
+    "hero": "brain",
+    "chips": [
+     "brain",
+     "toolbox",
+     "check",
+     "gauge"
+    ]
+   },
+   "beats": [
+    "All our tests so far are deterministic. Same input, same output. But the most important user of our server is a language model, and it decides which tool to call by reading our descriptions. To test that, we need a different kind of test. People call it an eval."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "What is an eval?",
+    "title": "A test with a model inside",
+    "bullets": [
+     "Input: a sentence a real user would say",
+     "Expected: the tool the model should call",
+     "A real model makes the choice",
+     "The score tells you if your descriptions work"
+    ],
+    "icons": [
+     "comments",
+     "toolbox",
+     "brain",
+     "gauge"
+    ],
+    "hero": "brain"
+   },
+   "beats": [
+    "So what's an eval? It's a test with a model in the loop.",
+    "The input is a sentence, the kind a help desk agent would really type.",
+    "The expected result is the tool the model should call.",
+    "We send the sentence to a real model, with our real tool list.",
+    "And we check its choice. If the model picks the wrong tool, the bug is usually not in the model. It's in our names and descriptions."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Trick",
+    "title": "Spy tools: record, don't run",
+    "file": "ToolChoiceEvalTest.java  (excerpt)",
+    "code": "record SpyTool(ToolCallback real, List<Call> calls)\n        implements ToolCallback {\n\n    @Override\n    public ToolDefinition getToolDefinition() {\n        return real.getToolDefinition();\n    }\n\n    @Override\n    public String call(String arguments) {\n        calls.add(new Call(getToolDefinition().name(), arguments));\n        return \"{\\\"status\\\":\\\"recorded by the eval, not executed\\\"}\";\n    }\n}",
+    "steps": [
+     {
+      "lines": [
+       4,
+       7
+      ],
+      "note": "Same name, description and schema",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       13
+      ],
+      "note": "Write down the call, run nothing",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "There's one problem. If the model chooses close ticket, we don't want to really close a ticket, forty times a day. So we use a spy.",
+    "A spy tool wraps a real MCP tool callback. Its definition is the real one. Same name, same description, same schema. The model can't see a difference.",
+    "But when it's called, it only writes down the name and the arguments, and returns a small fixed answer. Nothing reaches SupportHub. I checked the server's audit log after a full run. Zero lines."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Ask the model",
+    "title": "One helper method",
+    "file": "ToolChoiceEvalTest.java  (excerpt)",
+    "code": "List<Call> choose(String sentence) {\n    List<Call> calls = new ArrayList<>();\n    List<ToolCallback> spies =\n            Arrays.stream(mcpTools.getToolCallbacks())\n            .<ToolCallback>map(real -> new SpyTool(real, calls))\n            .toList();\n    ChatClient.create(model).prompt()\n            .system(CopilotConfig.SYSTEM_PROMPT)\n            .user(sentence)\n            .tools(spies)\n            .call()\n            .content();\n    return calls;\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       6
+      ],
+      "note": "Every MCP tool becomes a spy",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       8
+      ],
+      "note": "The Copilot's real system prompt",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       13,
+       13
+      ],
+      "note": "What the model tried to do",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "The helper that asks the model. This test lives in the Copilot project, because that's where the model is.",
+    "We take the real tool callbacks from the MCP provider, and wrap each one in a spy.",
+    "We use the Copilot's real system prompt. An eval should be as close to production as possible. Same prompt, same model, same tools.",
+    "And we return the recorded calls. That's what the model tried to do."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "The cases",
+    "title": "A table of sentences",
+    "file": "ToolChoiceEvalTest.java  (excerpt)",
+    "code": "@ParameterizedTest(name = \"{0} -> {1}\")\n@CsvSource(delimiter = '|', textBlock = \"\"\"\n        Which tickets are still open?           | search_tickets\n        Show me ticket 4 with its comments      | get_ticket\n        Give ticket 3 to lee                    | assign_ticket\n        Close ticket 5, the customer confirmed  | close_ticket\n        Move all of sam's tickets to kim        | bulk_reassign\n        Thanks, that's all for today!           | none\n        \"\"\")\nvoid picksTheRightTool(String sentence, String expected) {\n    List<Call> calls = choose(sentence);\n    ...\n    assertThat(calls.getFirst().name())\n            .isEqualTo(\"supporthub_\" + expected);\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       7
+      ],
+      "note": "Sentence, expected tool",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       8
+      ],
+      "note": "Sometimes the right tool is no tool",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       13,
+       14
+      ],
+      "note": "Check the first call",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Now the cases. A JUnit parameterized test, with a small table. The real file has two more rows.",
+    "On the left, a sentence. On the right, the tool we expect. Notice the wording. Give ticket three to Lee. A user doesn't say, assign. Evals should use the words of real people, not the words of your API.",
+    "And a negative case. Thanks, that's all for today. The right answer is no tool at all. A model that calls search tickets for every message is expensive and slow.",
+    "We check the first call the model made. There's a second test in the file that checks arguments. For, any urgent tickets still open, the call must contain open, and urgent."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "path",
+    "kicker": "Live",
+    "title": "Run them",
+    "steps": [
+     [
+      "Run",
+      "mvnw test -Dtest=ToolChoiceEvalTest",
+      "terminal"
+     ],
+     [
+      "Result",
+      "9 of 9 pass, about 30 seconds",
+      "check"
+     ],
+     [
+      "Use it",
+      "After every change to a description",
+      "wand"
+     ],
+     [
+      "Learn",
+      "A failing eval points at your words",
+      "lightbulb"
+     ]
+    ],
+    "highlight": 2,
+    "note": "Needs ANTHROPIC_API_KEY and SupportHub running"
+   },
+   "beats": [
+    "Let's run it. SupportHub is running, and my API key is in the environment. Without the key, the test class is skipped.",
+    "Maven, test, tool choice eval test.",
+    "Nine tests, nine pass, in about half a minute. Each one is a real call to Claude, so each one costs a little.",
+    "Here's how you use this in practice. When you edit a description, or add a tool that's similar to another, run the evals. If a case starts failing, two of your tools probably sound alike.",
+    "So a failing eval rarely says, the model is bad. It says, your words are unclear. Fix the description, and run again.",
+    "And remember the two things this test needs. The API key in the environment, and SupportHub running on port 8080, in open mode."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Honest limits",
+    "title": "Evals aren't unit tests",
+    "bullets": [
+     "Not deterministic: allow a rare miss",
+     "They cost money: keep the set small",
+     "Run on demand and nightly, not per push",
+     "Re-run them when you change the model"
+    ],
+    "icons": [
+     "gauge",
+     "key",
+     "rocket",
+     "robot"
+    ],
+    "hero": "gauge"
+   },
+   "beats": [
+    "A few honest warnings.",
+    "A model isn't deterministic. A good set passes almost always, but a rare miss can happen. For a large set, you'd track a pass rate, not demand a hundred percent.",
+    "They cost money. Ten to thirty well-chosen sentences teach you more than five hundred random ones.",
+    "Don't run them on every push. On demand, and once a night, is a good rhythm. We'll set that up in CI.",
+    "And run them again when you change the model. A new model version reads your descriptions with new eyes."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Test the words",
+    "bullets": [
+     "Sentence in, expected tool out",
+     "Spy tools: nothing is executed",
+     "Real prompt, real model, real tool list",
+     "A failure points at your descriptions"
+    ],
+    "icons": [
+     "comments",
+     "search",
+     "brain",
+     "lightbulb"
+    ],
+    "next": "Next: debugging when things go wrong",
+    "hero": "brain",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, with one small test class, we can finally measure if the model understands our server.",
+    "That's four layers of tests. But sometimes things still break, and you need to see what's on the wire. Next, debugging."
+   ]
+  }
+ ]
+}

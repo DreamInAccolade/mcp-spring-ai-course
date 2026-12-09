@@ -1,0 +1,248 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "10.1",
+ "title": "Unit testing tools",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 10  ·  Lecture 1",
+    "title": "Unit testing tools",
+    "subtitle": "A tool is just a method",
+    "hero": "check",
+    "chips": [
+     "check",
+     "toolbox",
+     "code",
+     "gauge"
+    ]
+   },
+   "beats": [
+    "Welcome to section ten. We've built a lot, and we've tested most of it by hand, with curl and with the Copilot. That doesn't scale. In this section, we build a safety net, layer by layer. And we start with the cheapest layer, the unit test."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "grid",
+    "kicker": "The plan",
+    "title": "Four layers of tests",
+    "cards": [
+     [
+      "Unit",
+      "The tool method alone. Milliseconds",
+      "bolt"
+     ],
+     [
+      "Integration",
+      "A real MCP client and a real database",
+      "plug"
+     ],
+     [
+      "Contract",
+      "Names, descriptions and schemas",
+      "file-code"
+     ],
+     [
+      "Evals",
+      "Does the model pick the right tool?",
+      "brain"
+     ]
+    ]
+   },
+   "beats": [
+    "Here's the plan for the section. Four layers.",
+    "Unit tests. We call the tool method directly. They run in milliseconds.",
+    "Integration tests. A real MCP client talks to our real server, with a real database.",
+    "Contract tests. They protect what the model sees. Names, descriptions, and schemas.",
+    "And evals. They ask the question no classic test can answer. Does the model pick the right tool? One lecture for each, then debugging, and CI."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Setup",
+    "title": "No Spring, no MCP",
+    "file": "TicketToolsUnitTest.java  (excerpt)",
+    "code": "/** No Spring, no MCP, no database: a tool is just a method. */\nclass TicketToolsUnitTest {\n\n    TicketService service = mock(TicketService.class);\n    TicketTools tools = new TicketTools(service);",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "A plain JUnit class",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       4,
+       4
+      ],
+      "note": "A Mockito mock of the service",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       5,
+       5
+      ],
+      "note": "Constructor injection pays off",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "Our tools are methods on a Spring bean. The MCP annotation is only metadata. So we can test a tool like any Java class.",
+    "A plain JUnit class. No Spring Boot test annotation, so no application context to start.",
+    "We mock the ticket service with Mockito. It comes with the Spring Boot test starter.",
+    "And we create the tools object ourselves, with new. This works because we used constructor injection from the start. That's one more reason to prefer it."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Test 1",
+    "title": "The default limit",
+    "file": "TicketToolsUnitTest.java  (excerpt)",
+    "code": "@Test\nvoid searchUsesTenAsDefaultLimit() {\n    when(service.search(Status.OPEN, null, null, 10))\n            .thenReturn(List.of());\n\n    assertThat(tools.searchTickets(Status.OPEN, null, null, null))\n            .isEmpty();\n\n    verify(service).search(Status.OPEN, null, null, 10);\n}",
+    "steps": [
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "The model sent no limit",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       9
+      ],
+      "note": "The service received 10",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "First test. What does a tool method do, that the service doesn't? Often, it handles optional parameters. In search tickets, the limit is optional, and the tool turns a missing limit into ten.",
+    "So we call the tool with status open, and null for the limit. Exactly what happens when the model leaves it out.",
+    "And we verify that the service received ten. If someone changes that default, this test tells us in a few milliseconds."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Test 2",
+    "title": "Errors reach the caller",
+    "file": "TicketToolsUnitTest.java  (excerpt)",
+    "code": "@Test\nvoid unknownTicketErrorReachesTheCaller() {\n    when(service.get(9999))\n            .thenThrow(new TicketNotFoundException(9999));\n\n    assertThatThrownBy(() -> tools.getTicket(9999))\n            .isInstanceOf(TicketNotFoundException.class)\n            .hasMessageContaining(\"9999\");\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       4
+      ],
+      "note": "The service fails",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       6,
+       8
+      ],
+      "note": "The tool doesn't swallow it",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Second test, errors.",
+    "We tell the mock to throw ticket not found.",
+    "And we check that the tool lets the exception through, with a message that names the ticket. Remember section five. Spring AI turns that exception into a tool error, and the message is what the model reads. So the message is part of your tool's behavior. Test it."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Limits",
+    "title": "What unit tests can't see",
+    "bullets": [
+     "Method security is skipped",
+     "The audit aspect is skipped",
+     "The JSON schema isn't built",
+     "That's the job of the next layers"
+    ],
+    "icons": [
+     "shield",
+     "list-check",
+     "file-code",
+     "layer-group"
+    ],
+    "hero": "layer-group"
+   },
+   "beats": [
+    "Be clear about what we did not test.",
+    "We called the object directly. So pre-authorize didn't run. Any caller could do anything.",
+    "The audit aspect didn't run either. Both live in a Spring proxy.",
+    "And nobody built a JSON schema, or parsed JSON arguments.",
+    "That's fine. Unit tests are for logic. Keep them for defaults, mapping, and error messages. The rest belongs to the next layers."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Fast tests first",
+    "bullets": [
+     "A tool is a method: call it",
+     "Mock the service, check the mapping",
+     "Error messages are behavior",
+     "Proxies and schemas need more"
+    ],
+    "icons": [
+     "bolt",
+     "toolbox",
+     "comments",
+     "layer-group"
+    ],
+    "next": "Next: a real client and a real database",
+    "hero": "check",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, the class has three tests. The two we read, and one more for the filters. Together they run in under a second, with no Docker.",
+    "Now let's go to the other extreme. Next, a real MCP client, against the real server, with a real PostgreSQL."
+   ]
+  }
+ ]
+}

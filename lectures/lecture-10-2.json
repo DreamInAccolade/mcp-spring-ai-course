@@ -1,0 +1,235 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "10.2",
+ "title": "Integration tests with a real MCP client + Testcontainers",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 10  ·  Lecture 2",
+    "title": "Integration tests",
+    "subtitle": "Real client, real server, real database",
+    "hero": "plug",
+    "chips": [
+     "plug",
+     "server",
+     "database",
+     "check"
+    ]
+   },
+   "beats": [
+    "A unit test tells you the method works. It can't tell you the tool works over MCP. For that, we start the whole server, and call it the way a client does. You've seen pieces of this since section four. Let's look at it properly."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Database",
+    "title": "PostgreSQL in a container",
+    "file": "TestcontainersConfig.java",
+    "code": "@TestConfiguration(proxyBeanMethods = false)\npublic class TestcontainersConfig {\n\n    @Bean\n    @ServiceConnection\n    PostgreSQLContainer postgres() {\n        return new PostgreSQLContainer(\"postgres:18-alpine\");\n    }\n}",
+    "steps": [
+     {
+      "lines": [
+       6,
+       7
+      ],
+      "note": "The same image as in compose.yaml",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       5,
+       5
+      ],
+      "note": "Spring Boot wires the datasource",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "First, the database. We don't mock it, and we don't use an in-memory replacement. We use the real thing, with Testcontainers.",
+    "A bean that creates a PostgreSQL container, with the same image we run in development. The test starts it, Flyway creates the tables and the seed data, and it's thrown away at the end.",
+    "And service connection. With that one annotation, Spring Boot points the datasource to the container. No URL, no port, no password to write. You only need Docker running."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Client",
+    "title": "Connect like a real client",
+    "file": "McpToolsTest.java  (excerpt)",
+    "code": "@SpringBootTest(webEnvironment =\n        SpringBootTest.WebEnvironment.RANDOM_PORT)\n@Import(TestcontainersConfig.class)\nclass McpToolsTest {\n\n    @LocalServerPort int port;\n    McpSyncClient client;\n\n    @BeforeEach\n    void connect() {\n        var transport = HttpClientMcpTransport\n                .builder(\"http://localhost:\" + port + \"/mcp\").build();\n        client = McpClient.sync(transport).build();\n    }",
+    "steps": [
+     {
+      "lines": [
+       1,
+       2
+      ],
+      "note": "The full server, on a free port",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       11,
+       13
+      ],
+      "note": "The modern Java client",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Now the test class.",
+    "Spring Boot test, with a random port. The complete application starts, with Tomcat, the MCP endpoint, everything.",
+    "And before each test, we build a client. The modern MCP client from the Java SDK, over HTTP, to our own port. From here on, the test knows nothing about our classes. It only speaks MCP. Exactly like our Copilot, or any other MCP client."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Tests",
+    "title": "Call tools over the wire",
+    "file": "McpToolsTest.java  (excerpt)",
+    "code": "@Test\nvoid unknownTicketIsAToolError() {\n    var r = call(\"get_ticket\", Map.of(\"id\", 9999));\n    assertThat(r.isError()).isTrue();\n    assertThat(text(r)).contains(\"Ticket 9999 not found\");\n}\n\n@Test\nvoid blankSubjectIsRejected() {\n    var r = call(\"create_ticket\", Map.of(\"customer\", \"Pixel Garden\",\n            \"subject\", \" \", \"description\", \"Broken\"));\n    assertThat(r.isError()).isTrue();\n    assertThat(text(r)).contains(\"must not be blank\");\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       5
+      ],
+      "note": "The exception became a tool error",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       13
+      ],
+      "note": "Bean Validation, seen by the client",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Two tests from that class.",
+    "Get ticket, with an ID that doesn't exist. In the unit test, we saw an exception. Here, we see what the client really gets. A normal result, with is error true, and our message. That's the full path. JSON in, the method, the exception handling, JSON out.",
+    "And create ticket with a blank subject. The answer is a tool error that says, must not be blank. So validation works, end to end, and the model gets a message it can act on."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Security",
+    "title": "Test the locked door too",
+    "file": "OAuthSecurityTest.java  (excerpt)",
+    "code": "@Test\nvoid tokenForAnotherServerIsRejected() {\n    var stolen = token(\"https://other.example/mcp\", \"tickets.read\");\n    assertThatThrownBy(() -> client(stolen).listTools().list())\n            .hasMessageContaining(\"401\");\n}\n\n@Test\nvoid readScopeCannotWrite() {\n    var r = call(token(resource(), \"tickets.read\"), \"assign_ticket\",\n            Map.of(\"id\", 1, \"agent\", \"sam\"));\n    assertThat(r.isError()).isTrue();\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       5
+      ],
+      "note": "Wrong audience: 401",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       12
+      ],
+      "note": "Missing scope: tool error",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "And remember what unit tests couldn't see. Security. In section nine, I wrote integration tests for it, and they're in the project.",
+    "The test creates its own key pair, and signs its own tokens, so it needs no authorization server. Here, a token made for another server. We expect a 401.",
+    "And a token with only the read scope, calling assign ticket. We expect a tool error. These two tests protect the most important promises of section nine. If someone removes an annotation by mistake, the build fails."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Good habits",
+    "title": "Keep them fast enough",
+    "bullets": [
+     "One context per configuration",
+     "Tests share the seed data: don't depend on order",
+     "One test class per topic",
+     "Run them before every push"
+    ],
+    "icons": [
+     "gears",
+     "list-check",
+     "cubes",
+     "rocket"
+    ],
+    "hero": "gauge"
+   },
+   "beats": [
+    "A few habits for integration tests.",
+    "They're slower, mostly because of startup. Spring caches the application context between test classes with the same configuration. Our four test classes without a profile share one server and one container. Each security profile starts its own. So keep the number of configurations small.",
+    "Classes that share a context share one database too. So a test must not depend on what another test did. Check the result of your own call, not the total number of tickets.",
+    "Group them by topic. Tools, interactive tools, security.",
+    "And run them before every push. On my machine, the whole suite takes under a minute."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "The real path, tested",
+    "bullets": [
+     "Testcontainers + @ServiceConnection",
+     "A real MCP client on a random port",
+     "Errors and validation, as the client sees them",
+     "Security has tests too"
+    ],
+    "icons": [
+     "database",
+     "plug",
+     "comments",
+     "shield"
+    ],
+    "next": "Next: contract tests for schemas",
+    "hero": "plug",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, with a real client and a real database, we test what users actually get.",
+    "But there's something these tests don't protect. The words. The names and descriptions the model reads. That's next."
+   ]
+  }
+ ]
+}

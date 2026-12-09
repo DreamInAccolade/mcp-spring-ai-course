@@ -1,0 +1,261 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "10.5",
+ "title": "Debugging: Inspector, stderr logs, wire traces",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 10  ·  Lecture 5",
+    "title": "Debugging",
+    "subtitle": "See what's really on the wire",
+    "hero": "search",
+    "chips": [
+     "search",
+     "terminal",
+     "display",
+     "plug"
+    ]
+   },
+   "beats": [
+    "The client says, tool call failed. Your server log says nothing. Sound familiar? With MCP, there are always two programs and a protocol between them, so the first job is to find out which side is wrong. Here are the three techniques I use, in this order."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Toolbox",
+    "title": "Three ways to look inside",
+    "cards": [
+     [
+      "Wire traces",
+      "Log every JSON message the server receives",
+      "route"
+     ],
+     [
+      "curl",
+      "Send one request by hand",
+      "terminal"
+     ],
+     [
+      "MCP Inspector",
+      "A UI to click through tools",
+      "display"
+     ]
+    ]
+   },
+   "beats": [
+    "Three tools for three situations.",
+    "Wire traces. The server logs every MCP message it receives. Best when a real client misbehaves.",
+    "Curl. You send exactly one request, by hand. Best to prove whether the server is right.",
+    "And the MCP Inspector, the graphical tool from section three. Best to explore a server. With one limit today, that I'll show you."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "1. Wire traces",
+    "title": "One line of configuration",
+    "file": "application-debug.yaml",
+    "code": "logging:\n  level:\n    io.modelcontextprotocol: DEBUG",
+    "steps": [
+     {
+      "lines": [
+       3,
+       3
+      ],
+      "note": "The MCP Java SDK's logger",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "First, wire traces. The MCP Java SDK logs under the package, I O dot model context protocol.",
+    "Set that logger to debug. I put it in its own small file, application debug dot yaml, so it's only active when you start the server with the debug profile. Then every incoming message is written to the log, as JSON."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "What you see",
+    "title": "The request, then our audit line",
+    "file": "console",
+    "code": "DEBUG ... i.m.modern.JsonRpc : Received JSON message:\n  {\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\n   \"params\":{\"name\":\"get_ticket\",\"arguments\":{\"id\":9999},\n   \"_meta\":{...}}}\nINFO  ... AUDIT : tool=get_ticket caller=anonymousUser\n  outcome=error:TicketNotFoundException ms=53",
+    "steps": [
+     {
+      "lines": [
+       1,
+       4
+      ],
+      "note": "Exactly what the client sent",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       6
+      ],
+      "note": "And what our tool did with it",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Here's a real example, shortened to fit the slide.",
+    "Received JSON message. The method, tools call. The name, get ticket. The arguments, ID 9999. This is exactly what the client sent. So if the model passed a string where you wanted a number, or forgot a parameter, you see it here. No guessing.",
+    "And right after, our audit line from section nine. Get ticket, outcome error, ticket not found. Together, these two lines answer most questions. What was asked, and what happened. One warning. Debug logs contain full arguments, so customer data. Use them on your machine, not in production."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "2. curl",
+    "title": "A modern request by hand",
+    "file": "terminal",
+    "code": "curl -s -X POST http://localhost:8080/mcp \\\n  -H 'Content-Type: application/json' \\\n  -H 'Accept: application/json, text/event-stream' \\\n  -H 'MCP-Protocol-Version: 2026-07-28' \\\n  -H 'Mcp-Method: tools/call' \\\n  -H 'Mcp-Name: get_ticket' \\\n  -d @get-ticket.json",
+    "steps": [
+     {
+      "lines": [
+       4,
+       4
+      ],
+      "note": "Required on every request",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       6
+      ],
+      "note": "The method and the tool name, as headers",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       7,
+       7
+      ],
+      "note": "The JSON-RPC body, from a file",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Second, curl. With the modern protocol there's no session and no handshake, so one request is enough. But it needs the right headers.",
+    "The protocol version header, on every request.",
+    "The method, and for a tool call, the tool's name. They repeat what's in the body, so proxies can route without parsing JSON.",
+    "And the body, the JSON-RPC message. I keep it in a file. Inside params, next to the name and the arguments, there's the meta object, with the protocol version, the client info, and the client capabilities. If you forget it, the server answers, params meta is required. The repository has a ready file for you, in the debug folder. Run curl from there. If curl gets the right answer and your client doesn't, the problem is in the client."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "3. Inspector",
+    "title": "Great, with one limit today",
+    "bullets": [
+     "Run: npx @modelcontextprotocol/inspector",
+     "Lists tools, resources and prompts",
+     "Works with our section 3 to 6 servers",
+     "Can't talk to a MODERN server yet"
+    ],
+    "icons": [
+     "terminal",
+     "list-check",
+     "check",
+     "gears"
+    ],
+    "hero": "display"
+   },
+   "beats": [
+    "Third, the Inspector.",
+    "You start it with npx, and it opens in your browser. It needs a recent Node.",
+    "It lists tools, resources, and prompts, builds a form for each tool, and shows the raw messages.",
+    "It works very well with the servers from sections three to six, which use the streamable protocol.",
+    "But the version I tested for this course can't talk to a server in modern mode. It starts with the older handshake, and a modern-only server refuses it. That will change as tools catch up. Until then, for the modern server, use wire traces, curl, and the Java client in tests."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "STDIO servers",
+    "title": "One rule: stdout is sacred",
+    "bullets": [
+     "stdout carries the protocol itself",
+     "One stray println breaks the client",
+     "Logs go to stderr or a file",
+     "Banner off, console logging off"
+    ],
+    "icons": [
+     "terminal",
+     "wand",
+     "file-code",
+     "gears"
+    ],
+    "hero": "terminal"
+   },
+   "beats": [
+    "A special note for STDIO servers, like hello MCP in section three.",
+    "With STDIO, standard output is the wire. The client reads JSON messages from it.",
+    "So one stray print line, or one log line on standard output, and the client fails with a parse error that looks like nonsense.",
+    "Logs must go to standard error, or to a file.",
+    "That's why, in section three, we turned the banner off, and console logging off. If a STDIO server connects and then dies, check that first."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Find the guilty side",
+    "bullets": [
+     "DEBUG on io.modelcontextprotocol",
+     "curl with the three MCP headers",
+     "Inspector for streamable servers",
+     "STDIO: never write to stdout"
+    ],
+    "icons": [
+     "route",
+     "terminal",
+     "display",
+     "wand"
+    ],
+    "next": "Next: CI with GitHub Actions",
+    "hero": "search",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, three ways to see the truth. Log the wire, replay one request by hand, or click through with the Inspector.",
+    "One thing left in this section. All these tests are only useful if they run every time. Next, we put them in CI."
+   ]
+  }
+ ]
+}

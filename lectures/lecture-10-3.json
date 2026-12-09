@@ -1,0 +1,260 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "10.3",
+ "title": "Contract tests for schemas and descriptions",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 10  ·  Lecture 3",
+    "title": "Contract tests",
+    "subtitle": "Protect what the model reads",
+    "hero": "file-code",
+    "chips": [
+     "file-code",
+     "toolbox",
+     "search",
+     "check"
+    ]
+   },
+   "beats": [
+    "Here's a bug that no normal test catches. Someone tidies up a tool description, or renames a parameter that no test happens to use. Everything compiles, every test is green. And the next day, the agents that use your server behave differently. In MCP, the tool list is your public API. Let's put it under test."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The idea",
+    "title": "A snapshot of the tool list",
+    "bullets": [
+     "Ask the server for its tools",
+     "Write them to a JSON file, sorted",
+     "Commit that file to Git",
+     "The test compares: any difference fails"
+    ],
+    "icons": [
+     "toolbox",
+     "file-code",
+     "database",
+     "search"
+    ],
+    "hero": "file-code"
+   },
+   "beats": [
+    "The idea is called a snapshot test.",
+    "We ask the running server for its tools, like any client.",
+    "We write the important parts to a JSON file, in a stable order.",
+    "We commit that file to Git, next to the tests.",
+    "From then on, the test compares the server with the file. Any difference fails. So a change to the contract can still happen, but never by accident."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Build it",
+    "title": "What goes in the snapshot",
+    "file": "ToolContractTest.java  (excerpt)",
+    "code": "List<Map<String, Object>> currentContract() {\n    return tools().stream()\n            .sorted(Comparator.comparing(Tool::name))\n            .map(tool -> {\n                Map<String, Object> entry = new TreeMap<>();\n                entry.put(\"name\", tool.name());\n                entry.put(\"description\", tool.description());\n                entry.put(\"inputSchema\", tool.inputSchema());\n                entry.put(\"readOnly\",\n                        tool.annotations().readOnlyHint());\n                entry.put(\"destructive\",\n                        tool.annotations().destructiveHint());\n                return entry;\n            })\n            .toList();\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       3
+      ],
+      "note": "From a real client, sorted by name",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       6,
+       8
+      ],
+      "note": "What the model reads",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       12
+      ],
+      "note": "What clients use to ask a human",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Here's the method that builds the contract.",
+    "Tools comes from a real MCP client, like last lecture. We sort by name, so the order never causes a false alarm.",
+    "For each tool, we keep the name, the description, and the full input schema. That's everything the model reads to decide.",
+    "And two annotations, read only and destructive. Clients use them to decide when to ask a human. Flipping one silently would be a real safety problem."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Compare",
+    "title": "Fail with a helpful message",
+    "file": "ToolContractTest.java  (excerpt)",
+    "code": "@Test\nvoid toolListMatchesTheSnapshot() throws Exception {\n    String actual = JSON.writeValueAsString(currentContract());\n\n    if (Boolean.getBoolean(\"contract.update\")) {\n        Files.createDirectories(SNAPSHOT.getParent());\n        Files.writeString(SNAPSHOT, actual);\n    }\n\n    assertThat(actual)\n            .as(\"Tool contract changed. Review the diff, then run \"\n                    + \"with -Dcontract.update=true to accept it.\")\n            .isEqualToNormalizingNewlines(Files.readString(SNAPSHOT));\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       3
+      ],
+      "note": "Pretty JSON, keys sorted",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       5,
+       8
+      ],
+      "note": "The way to accept a change",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       13
+      ],
+      "note": "Tell the developer what to do",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "And the test itself.",
+    "We turn the contract into pretty JSON, with sorted keys. The mapper is configured for that at the top of the class.",
+    "If we run with a system property, contract update, the test rewrites the file. That's how you accept a change on purpose.",
+    "Otherwise, it compares with the file in source test resources, contract, tools dot JSON. And the failure message says what to do. Review the diff, then run again with the flag. A test that explains itself saves your teammates a lot of time."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "path",
+    "kicker": "Live",
+    "title": "Change one word",
+    "steps": [
+     [
+      "Edit",
+      "assign_ticket: 'a support agent' becomes 'an agent'",
+      "code"
+     ],
+     [
+      "Test",
+      "mvnw test: contract changed",
+      "search"
+     ],
+     [
+      "Decide",
+      "Keep it? Run with -Dcontract.update=true",
+      "check"
+     ],
+     [
+      "Review",
+      "The JSON diff is in the pull request",
+      "users"
+     ]
+    ],
+    "highlight": 3,
+    "note": "The reviewer sees exactly what the model will see"
+   },
+   "beats": [
+    "Let's try it, on the real project.",
+    "In assign ticket, I change the description. A support agent becomes an agent. One small edit.",
+    "I run the tests. The contract test fails, and shows both versions.",
+    "Now I decide. If the change is wanted, I run once with contract update true, and the file is rewritten.",
+    "And here's the real benefit. The JSON file is part of my commit. So in the pull request, the reviewer sees the exact text the model will read, before and after.",
+    "That's a review you can't get from Java annotations spread over five files."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "code",
+    "kicker": "Quality rules",
+    "title": "A small linter for tools",
+    "file": "ToolContractTest.java  (excerpt)",
+    "code": "@Test\nvoid everyToolExplainsItself() {\n    for (Tool tool : tools()) {\n        assertThat(tool.description())\n                .as(\"description of \" + tool.name())\n                .hasSizeBetween(30, 400);\n        assertThat(tool.annotations())\n                .as(\"annotations of \" + tool.name()).isNotNull();\n    }\n}",
+    "steps": [
+     {
+      "lines": [
+       4,
+       6
+      ],
+      "note": "Not empty, not a novel",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       7,
+       8
+      ],
+      "note": "Hints must be on the wire",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "One more test in the same class. Rules that every tool must follow, today and in the future.",
+    "A description between thirty and four hundred characters. Long enough to say when to use the tool. Short enough to not waste the model's context.",
+    "And annotations must be present. To be honest, with Spring AI they always are, because it fills in defaults. So the real guard for hints is the snapshot. A new tool shows up there with its read only and destructive values, for the reviewer to see. You can add your own team rules here. Names in snake case, every parameter described, and so on."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "The contract is code",
+    "bullets": [
+     "The tool list is your public API",
+     "Snapshot it, commit it",
+     "Changes need -Dcontract.update=true",
+     "Lint descriptions and hints"
+    ],
+    "icons": [
+     "toolbox",
+     "file-code",
+     "check",
+     "search"
+    ],
+    "next": "Next: evals with a real model",
+    "hero": "file-code",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, the words the model reads are now protected, and every change shows up in review.",
+    "But we still don't know if those words are good. Does the model really pick the right tool? Only a model can tell us. Next, evals."
+   ]
+  }
+ ]
+}

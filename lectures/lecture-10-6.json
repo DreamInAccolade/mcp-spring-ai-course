@@ -1,0 +1,280 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "10.6",
+ "title": "CI with GitHub Actions",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 10  ·  Lecture 6",
+    "title": "CI with GitHub Actions",
+    "subtitle": "Tests on every push",
+    "hero": "rocket",
+    "chips": [
+     "rocket",
+     "check",
+     "cloud",
+     "gears"
+    ]
+   },
+   "beats": [
+    "A test that nobody runs protects nothing. So let's make the machine run them. Every push to main, and every pull request, starts our unit, integration, security and contract tests. And the evals get their own, slower rhythm. Two small YAML files."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Workflow 1",
+    "title": "ci.yml: on every push",
+    "file": ".github/workflows/ci.yml  (excerpt)",
+    "code": "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\n\njobs:\n  server-tests:\n    runs-on: ubuntu-latest\n    defaults:\n      run:\n        working-directory: section-10-supporthub-mcp-tested\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-java@v6\n        with:\n          distribution: temurin\n          java-version: \"21\"\n          cache: maven\n      - name: Test\n        run: ./mvnw -B test",
+    "steps": [
+     {
+      "lines": [
+       2,
+       5
+      ],
+      "note": "Pushes to main, and pull requests",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       9
+      ],
+      "note": "A fresh Linux machine each time",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       14,
+       19
+      ],
+      "note": "Java, with a Maven cache",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       20,
+       21
+      ],
+      "note": "One command",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Here's the first workflow, in dot GitHub, workflows, CI dot yml.",
+    "It runs on every push to main, and on every pull request.",
+    "On a fresh Ubuntu machine from GitHub.",
+    "We check out the code, and install Java. Use the same Java version as your pom. The course repository builds with Java twenty-one, so that's what you see here. Cache Maven keeps the downloaded libraries between runs, so every run starts faster.",
+    "And one command. Maven wrapper, test. Dash B is batch mode, for cleaner logs. The real file also limits the trigger to our project's folder, because this repository holds every section of the course."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Good news",
+    "title": "Testcontainers just works",
+    "bullets": [
+     "GitHub's Linux runners include Docker",
+     "Testcontainers starts PostgreSQL there",
+     "No service to declare in the workflow",
+     "Same tests on your laptop and in CI"
+    ],
+    "icons": [
+     "cubes",
+     "database",
+     "check",
+     "laptop-code"
+    ],
+    "hero": "database"
+   },
+   "beats": [
+    "You may wonder about the database. Our integration tests need PostgreSQL.",
+    "GitHub's Linux runners come with Docker.",
+    "So Testcontainers does there what it does on your laptop. It pulls the image, and starts the container.",
+    "We don't declare any service in the workflow.",
+    "That's a big advantage of this approach. The test brings its own database, so what passes on your machine passes in CI, for the same reason."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "When it fails",
+    "title": "Keep the evidence",
+    "file": ".github/workflows/ci.yml  (excerpt)",
+    "code": "      - name: Keep test reports when a test fails\n        if: failure()\n        uses: actions/upload-artifact@v7\n        with:\n          name: surefire-reports\n          path: section-10-supporthub-mcp-tested/target/surefire-reports",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "Only when something failed",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       3,
+       6
+      ],
+      "note": "Download the reports from the run page",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "One more step, for the bad days.",
+    "It runs only if a previous step failed.",
+    "And it uploads Maven's test reports as an artifact. You can download them from the run's page, and read the full error, including our contract test's message. Without this, you'd scroll through a very long log."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Workflow 2",
+    "title": "evals.yml: on demand and nightly",
+    "file": ".github/workflows/evals.yml  (excerpt)",
+    "code": "on:\n  workflow_dispatch:\n  schedule:\n    - cron: \"17 3 * * *\"\n\njobs:\n  tool-choice:\n    if: github.event_name == 'workflow_dispatch'\n        || vars.NIGHTLY_EVALS == 'true'\n    runs-on: ubuntu-latest\n    env:\n      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "A Run button in the Actions tab",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       3,
+       4
+      ],
+      "note": "Every night, UTC",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       8,
+       9
+      ],
+      "note": "Nightly is opt-in",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       11,
+       12
+      ],
+      "note": "The key is a repository secret",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "The second workflow is for the evals. Remember, they call a real model, so they cost money and they can be flaky.",
+    "Workflow dispatch gives you a button in the Actions tab, to run them when you want.",
+    "And a schedule, once a night. By default, the time is in UTC.",
+    "I made the nightly run opt-in, with a repository variable. So when you fork the course repository, nothing spends your credits until you decide.",
+    "The API key comes from a repository secret. You add it in the repository settings, under secrets and variables. It's never in a file, and GitHub hides it in the logs. The rest of the job starts SupportHub in the background, waits until it's up, and runs the eval test class."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "path",
+    "kicker": "Live",
+    "title": "A push, a green check",
+    "steps": [
+     [
+      "Push",
+      "git push to main",
+      "code"
+     ],
+     [
+      "Run",
+      "Actions tab: CI is running",
+      "gears"
+     ],
+     [
+      "Result",
+      "server-tests: green in about a minute",
+      "check"
+     ],
+     [
+      "Protect",
+      "Require this check before merging",
+      "shield"
+     ]
+    ],
+    "highlight": 3,
+    "note": "A red build blocks the merge, not the team"
+   },
+   "beats": [
+    "Let's watch it. I push a commit to main.",
+    "A normal push, nothing special.",
+    "In the Actions tab, a run appears, and the job starts.",
+    "About a minute later, a green check. All our server tests passed on a machine that isn't mine.",
+    "Last step, in the repository settings. Add a branch protection rule that requires this check before merging a pull request.",
+    "From now on, a broken contract or a missing security annotation can't reach main quietly."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Section 10 done",
+    "bullets": [
+     "Unit tests: logic, in milliseconds",
+     "Integration: real client, real database",
+     "Contract: the tool list is an API",
+     "Evals: the model picks the right tool",
+     "CI: every push, evals nightly"
+    ],
+    "icons": [
+     "bolt",
+     "plug",
+     "file-code",
+     "brain",
+     "rocket"
+    ],
+    "next": "Next: Section 11, production and deployment",
+    "hero": "award",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "And that's section ten. Your server now has a safety net with four layers, and a machine that checks it on every push.",
+    "You can change code with confidence. And that's exactly what you need for the next step. In section eleven, we take SupportHub to production. Metrics, tracing, Docker, Kubernetes. See you there."
+   ]
+  }
+ ]
+}
