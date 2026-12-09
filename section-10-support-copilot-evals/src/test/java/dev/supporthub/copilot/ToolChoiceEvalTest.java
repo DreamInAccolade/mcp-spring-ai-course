@@ -70,7 +70,8 @@ class ToolChoiceEvalTest {
     /** Asks the model, with spy tools that record instead of run. */
     List<Call> choose(String sentence) {
         List<Call> calls = new ArrayList<>();
-        List<ToolCallback> spies = Arrays.stream(mcpTools.getToolCallbacks())
+        List<ToolCallback> spies =
+                Arrays.stream(mcpTools.getToolCallbacks())
                 .<ToolCallback>map(real -> new SpyTool(real, calls))
                 .toList();
         ChatClient.create(model).prompt()
