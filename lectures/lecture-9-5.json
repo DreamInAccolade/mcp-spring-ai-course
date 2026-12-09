@@ -1,0 +1,227 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "9.5",
+ "title": "Spring Authorization Server for local OAuth",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 9  ·  Lecture 5",
+    "title": "A local authorization server",
+    "subtitle": "Tokens on your laptop",
+    "hero": "fingerprint",
+    "chips": [
+     "fingerprint",
+     "key",
+     "server",
+     "laptop-code"
+    ]
+   },
+   "beats": [
+    "To test OAuth, we need something that issues tokens. In production, that's your company's identity provider. For development, we'll run our own, with Spring Authorization Server and the MCP security add-on. It's a new, tiny project, next to SupportHub."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "New project",
+    "title": "supporthub-auth",
+    "file": "pom.xml  (excerpt)",
+    "code": "<dependency>\n  <groupId>org.springframework.boot</groupId>\n  <artifactId>\n    spring-boot-starter-oauth2-authorization-server\n  </artifactId>\n</dependency>\n<dependency>\n  <groupId>org.springaicommunity</groupId>\n  <artifactId>mcp-authorization-server-spring-boot</artifactId>\n  <version>${mcp-security.version}</version>\n</dependency>",
+    "steps": [
+     {
+      "lines": [
+       1,
+       6
+      ],
+      "note": "Spring Authorization Server",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       7,
+       11
+      ],
+      "note": "MCP rules on top",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "A new Spring Boot project, SupportHub auth, with a web starter and two more dependencies.",
+    "The Spring Boot starter for the OAuth 2 authorization server. That's a complete, standard server.",
+    "And MCP authorization server Spring Boot, from the same community project as last time. Same version, zero point one point fifteen, kept in a property. It adds what MCP needs. Mainly, it understands the resource parameter, and puts it in the token as the audience."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Configuration",
+    "title": "Two clients",
+    "file": "application.yaml  (excerpt)",
+    "code": "server:\n  port: 9000\nspring:\n  security:\n    oauth2:\n      authorizationserver:\n        client:\n          support-copilot:\n            registration:\n              client-id: support-copilot\n              client-secret: \"{noop}${COPILOT_CLIENT_SECRET}\"\n              client-authentication-methods:\n                - client_secret_basic\n              authorization-grant-types:\n                - client_credentials\n              scopes:\n                - tickets.read\n                - tickets.write",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "Its own port",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       10,
+       11
+      ],
+      "note": "Client id and secret",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       14,
+       15
+      ],
+      "note": "Machine to machine",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       16,
+       18
+      ],
+      "note": "What it may ask for",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "There's no Java code to write, beyond the main class. Everything is in application dot yaml.",
+    "The server runs on port 9000.",
+    "We register a client, support copilot, with an ID and a secret. The secret comes from an environment variable. No-op means it's stored as is, which is fine for local use only.",
+    "The grant type is client credentials. That's machine to machine. The Copilot logs in as itself, with no browser and no user. It's the simplest OAuth flow, and it's right for a backend agent.",
+    "And its scopes. Tickets read, and tickets write. In the file, there's a second client, read-only bot, with tickets read only. We'll need it to test."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "path",
+    "kicker": "Live",
+    "title": "Ask for a token",
+    "steps": [
+     [
+      "Metadata",
+      "GET /.well-known/oauth-authorization-server",
+      "file-code"
+     ],
+     [
+      "Token",
+      "POST /oauth2/token with resource",
+      "key"
+     ],
+     [
+      "Look inside",
+      "sub, aud, scope, exp",
+      "search"
+     ],
+     [
+      "Too greedy",
+      "readonly-bot asks tickets.write",
+      "shield"
+     ]
+    ],
+    "highlight": 3,
+    "note": "Access tokens here live 5 minutes"
+   },
+   "beats": [
+    "Let's start it, and talk to it with curl.",
+    "First, the metadata, at well-known, OAuth authorization server. We get the issuer, localhost 9000, the token endpoint, the keys URL, and that PKCE with S256 is supported.",
+    "Now, a token. We POST to the token endpoint, with the client ID and secret, grant type client credentials, our two scopes, and resource, localhost 8080 slash MCP.",
+    "We get a JWT. Let's decode the middle part. Subject, support copilot. Audience, our MCP server's URL. Scope, tickets read and tickets write. And an expiry.",
+    "One more test. The read-only bot asks for tickets write. The answer is, invalid scope. The authorization server refuses, before our MCP server is even involved.",
+    "By the way, look at the expiry. Five minutes. Short tokens are a feature. If one leaks, it's soon useless."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Reality check",
+    "title": "Local vs production",
+    "bullets": [
+     "Local: signing keys change at restart",
+     "Local: secrets in plain text",
+     "Production: use your identity provider",
+     "Our MCP server won't care which one"
+    ],
+    "icons": [
+     "gears",
+     "key",
+     "building",
+     "server"
+    ],
+    "hero": "building"
+   },
+   "beats": [
+    "A word of caution about this little server.",
+    "It creates new signing keys every time it starts. So old tokens stop working after a restart.",
+    "And secrets are in plain text.",
+    "That's fine for learning. In production, you'd use your company's identity provider, or a properly configured Spring Authorization Server with a database and stable keys.",
+    "And the good news. SupportHub won't care which one it is. It only needs the issuer's address. That's the next lecture."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "We can issue tokens",
+    "bullets": [
+     "Spring Authorization Server on 9000",
+     "Clients, grants and scopes in YAML",
+     "resource becomes the audience",
+     "Short-lived JWT access tokens"
+    ],
+    "icons": [
+     "fingerprint",
+     "file-code",
+     "key",
+     "gauge"
+    ],
+    "next": "Next: SupportHub checks tokens and scopes",
+    "hero": "fingerprint",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, we have an authorization server, two clients, and real tokens with the right audience.",
+    "Now the other half. Next, SupportHub becomes a resource server, and each tool asks for its own scope."
+   ]
+  }
+ ]
+}

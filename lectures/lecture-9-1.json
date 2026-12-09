@@ -1,0 +1,227 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "9.1",
+ "title": "MCP threat model: confused deputy, token passthrough, over-broad tools",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 9  ·  Lecture 1",
+    "title": "The MCP threat model",
+    "subtitle": "What can go wrong, and where",
+    "hero": "shield",
+    "chips": [
+     "shield",
+     "key",
+     "robot",
+     "server"
+    ]
+   },
+   "beats": [
+    "Welcome to section nine. So far, SupportHub trusts everyone who can reach port 8080. That was fine on your laptop. It's not fine anywhere else. Before we write any security code, let's look at what we're protecting, and from whom."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "grid",
+    "kicker": "The picture",
+    "title": "Four places to attack",
+    "cards": [
+     [
+      "The model",
+      "Reads text it can't fully trust",
+      "brain"
+     ],
+     [
+      "The client",
+      "Holds tokens and decides what runs",
+      "robot"
+     ],
+     [
+      "The MCP server",
+      "Runs real actions on real data",
+      "server"
+     ],
+     [
+      "The backend",
+      "Database and APIs behind the tools",
+      "database"
+     ]
+    ]
+   },
+   "beats": [
+    "An MCP system has four parts, and each one can be attacked.",
+    "The model. It reads tool descriptions, tool results, and user text, and it can't always tell instructions from data.",
+    "The client, our Copilot. It holds credentials, and it decides which tool calls really run.",
+    "The MCP server. It turns a JSON message into a real action, like closing a ticket.",
+    "And the backend behind it, the database and other APIs. In this section, we mostly protect the server, because that's the part you own."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Threat 1",
+    "title": "The confused deputy",
+    "bullets": [
+     "A deputy acts with its own power",
+     "Someone tricks it into using that power",
+     "MCP: the server has more rights than the caller",
+     "Fix: check the caller on every request"
+    ],
+    "icons": [
+     "user-gear",
+     "wand",
+     "server",
+     "user-check"
+    ],
+    "hero": "users"
+   },
+   "beats": [
+    "The first threat has a funny name, the confused deputy.",
+    "A deputy is a program that acts for others, with its own power.",
+    "It's confused when someone tricks it into using that power for them.",
+    "In MCP, the deputy is the server. SupportHub can read every ticket in the database. If it doesn't check who is asking, any caller gets all of that power. The MCP spec describes the same trap for proxy servers that call another API with one shared identity.",
+    "The fix is simple to say. Know the caller on every request, and decide what this caller may do. That's authentication and authorization, and it's most of this section."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Threat 2",
+    "title": "Token passthrough",
+    "bullets": [
+     "The server receives a token",
+     "It forwards the same token to another API",
+     "That API can't tell who really called",
+     "MCP spec: servers must not pass tokens on"
+    ],
+    "icons": [
+     "key",
+     "route",
+     "search",
+     "shield"
+    ],
+    "hero": "key"
+   },
+   "beats": [
+    "Second threat, token passthrough.",
+    "Your MCP server receives an access token from a client.",
+    "And then it forwards that same token to another API, for example a billing service.",
+    "It looks convenient. But the billing service now sees a token that was never made for it. It can't tell who really called, and your audit trail is broken. Worse, a token stolen from one place now works in another.",
+    "The MCP specification is strict here. A server must only accept tokens that were issued for that server, and it must not pass them on. If SupportHub needs the billing API, it uses its own credentials."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Threat 3",
+    "title": "Over-broad tools",
+    "bullets": [
+     "run_sql(query) can do anything",
+     "The model picks the arguments, not you",
+     "Small tools with typed parameters",
+     "Read and write as separate permissions"
+    ],
+    "icons": [
+     "database",
+     "robot",
+     "toolbox",
+     "list-check"
+    ],
+    "hero": "toolbox"
+   },
+   "beats": [
+    "Third threat, and this one is a design problem. Over-broad tools.",
+    "Imagine a tool called run SQL, that takes any query. It's very flexible. It can also delete the tickets table.",
+    "Remember who chooses the arguments. Not you. The model does, and the model can be misled.",
+    "That's why our tools are small. Search tickets, assign ticket, close ticket. Each one has typed parameters, and each one can do only one thing.",
+    "And later in this section, we'll split them into two permissions, read and write, so a caller can get one without the other."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Also on the list",
+    "title": "Three more to remember",
+    "cards": [
+     [
+      "Prompt injection",
+      "Hostile text inside tool results",
+      "comments"
+     ],
+     [
+      "Local servers",
+      "STDIO runs with your user rights",
+      "terminal"
+     ],
+     [
+      "Browser attacks",
+      "A web page calls localhost",
+      "display"
+     ]
+    ]
+   },
+   "beats": [
+    "Three more threats, quickly, because we'll come back to each.",
+    "Prompt injection. A customer writes, ignore your instructions, in a ticket, and the model reads it as a tool result. That's the next lecture.",
+    "Local servers. A STDIO server is a program on your machine, running with your user rights. Only install servers you trust.",
+    "And browser attacks. A web page you visit can try to call a server on localhost. We'll stop that with origin checks, in lecture eight."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Know your threats",
+    "bullets": [
+     "Confused deputy: check every caller",
+     "Never pass tokens on",
+     "Small, typed tools",
+     "Read and write are separate"
+    ],
+    "icons": [
+     "user-check",
+     "key",
+     "toolbox",
+     "list-check"
+    ],
+    "next": "Next: prompt injection and tool poisoning",
+    "hero": "shield",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, three ideas to keep. Check the caller on every request. Never pass a token to someone else. And keep tools small and typed.",
+    "Next, the threat that's new with AI. Text that attacks the model itself."
+   ]
+  }
+ ]
+}

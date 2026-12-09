@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: hello-mcp
+  ai:
+    mcp:
+      server:
+        name: hello-mcp
+        version: 0.0.1
+        protocol: STREAMABLE
+        instructions: "Greets people and tells the time anywhere"

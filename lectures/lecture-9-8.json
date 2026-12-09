@@ -1,0 +1,258 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "9.8",
+ "title": "Origin validation, least privilege, secrets",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 9  ·  Lecture 8",
+    "title": "Hardening",
+    "subtitle": "Origins, least privilege, secrets",
+    "hero": "shield",
+    "chips": [
+     "shield",
+     "display",
+     "key",
+     "gears"
+    ]
+   },
+   "beats": [
+    "Authentication is done. But a secure server is also about the boring details. In this lecture, three of them. Which web pages may call us, how little power we can give, and where secrets live."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "1. Origins",
+    "title": "The browser attack",
+    "bullets": [
+     "You run an MCP server on localhost",
+     "You visit a malicious web page",
+     "Its JavaScript calls localhost:8080",
+     "The browser adds an Origin header"
+    ],
+    "icons": [
+     "laptop-code",
+     "display",
+     "code",
+     "search"
+    ],
+    "hero": "display"
+   },
+   "beats": [
+    "First, origins. Here's the attack.",
+    "You're a developer, and an MCP server runs on your laptop, on localhost.",
+    "You open a web page. It can be any page, with a bad script in it.",
+    "That script sends requests to localhost 8080. Your browser is on your machine, so it can reach it. There are tricks, like DNS rebinding, to get around the browser's usual limits.",
+    "But the browser always tells the truth about one thing. It adds an origin header, with the address of the page that sent the request. So the server can check it."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Origin check",
+    "title": "Allow only the pages you know",
+    "file": "security/OriginConfig.java  (excerpt)",
+    "code": "@Configuration\n@ConditionalOnProperty(\"supporthub.allowed-origins\")\nclass OriginConfig {\n\n    @Bean\n    ServerHttpHeaderValidator originValidator(\n            @Value(\"${supporthub.allowed-origins}\")\n            List<String> origins) {\n        return DefaultServerTransportSecurityValidator.builder()\n                .allowedOrigins(origins)\n                .build();\n    }\n}",
+    "steps": [
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "A bean the MCP transport uses",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       11
+      ],
+      "note": "From the MCP Java SDK",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "Only when you set the property",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Good news first. Since section seven, when we moved to the modern protocol, our server answers 403 to any request that carries an origin header. That's the default. Programs like our Copilot or curl send no origin header, so they pass. It's the safest setting, and for most servers you should keep it. One warning. The older streamable setting from our first sections doesn't do this check for you.",
+    "But what if you build a browser application that must call the server? Then you declare a bean, a server HTTP header validator. Spring AI gives it to the MCP transport.",
+    "We build it with a class from the MCP Java SDK, and a list of allowed origins.",
+    "And it's only created when we set the property. I tested it with localhost 8081 in the list. A request from that origin passes, and one from evil dot example still gets 403, invalid origin header. A real browser application would also need CORS settings, but that's standard Spring."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "grid",
+    "kicker": "2. Least privilege",
+    "title": "Give less, everywhere",
+    "cards": [
+     [
+      "Tools",
+      "Small, typed, no run_sql",
+      "toolbox"
+     ],
+     [
+      "Scopes",
+      "Read and write are separate",
+      "key"
+     ],
+     [
+      "Agents",
+      "Allow-list of tools per agent",
+      "robot"
+     ],
+     [
+      "Endpoints",
+      "anyRequest().denyAll()",
+      "shield"
+     ],
+     [
+      "Database",
+      "A user with only the rights it needs",
+      "database"
+     ]
+    ]
+   },
+   "beats": [
+    "Second, least privilege. You've actually been doing this for a while. Let's put it in one picture.",
+    "Tools. Small and typed. No tool that runs any SQL.",
+    "Scopes. A client can have tickets read without tickets write.",
+    "Agents. Our standup agent has an allow-list of three read tools.",
+    "Endpoints. In the filter chain, anything we didn't list is denied, including the admin endpoint.",
+    "And one we haven't done. The database user. SupportHub's tools never drop tables, so its database user shouldn't be able to. In production, give the application a user with only select, insert and update on its own tables, and run migrations with a different one."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "3. Secrets",
+    "title": "Out of the code, out of Git",
+    "file": "application.yaml  (excerpt)",
+    "code": "spring:\n  ai:\n    mcp:\n      server:\n        modern:\n          request-state-secret: ${MCP_STATE_SECRET:}\nsupporthub:\n  api-key:\n    id: ${SUPPORTHUB_API_KEY_ID}\n    secret: ${SUPPORTHUB_API_KEY_SECRET}\n  issuer-uri: ${SUPPORTHUB_ISSUER_URI:http://localhost:9000}",
+    "steps": [
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "Signs the state from section 7",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       10
+      ],
+      "note": "No default for real secrets",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       11,
+       11
+      ],
+      "note": "A default is fine for an address",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Third, secrets. Let's count ours. The state secret from section seven, the API key, the client secret of the Copilot, the database password, and the Anthropic key. One honest note. Compose dot yaml holds a password for the local Docker database. That one is a throwaway, for your laptop only.",
+    "None of the others is written in a file that goes to Git. They're placeholders, filled from environment variables. Here's the state secret. Its default is empty, so on your laptop the server makes a random key at each start. In production you set it, as we said in section seven.",
+    "For a secret like the API key, don't give a default value at all. I tested it. With the API key profile and no variable, SupportHub stops at startup, and says it could not resolve the placeholder. That's better than running with a password everyone knows.",
+    "For an address, like the issuer, a local default is fine."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Secrets, continued",
+    "title": "Four habits",
+    "bullets": [
+     ".env files in .gitignore",
+     "A secret manager in production",
+     "Rotate keys, and after any leak",
+     "Never log tokens or keys"
+    ],
+    "icons": [
+     "file-code",
+     "cloud",
+     "gears",
+     "search"
+    ],
+    "hero": "key"
+   },
+   "beats": [
+    "Four habits that go with it.",
+    "If you use a dot env file locally, put it in git ignore, on day one.",
+    "In production, use a secret manager. Vault, or the one from your cloud. Spring has integrations for them.",
+    "Rotate. Change keys on a schedule, and right away if one was pasted in a chat or a ticket. It happens to everyone.",
+    "And never log them. No authorization headers in logs, no API keys in error messages. Which brings us to logging."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Hardened",
+    "bullets": [
+     "Origin header: denied unless allowed",
+     "Least privilege at every layer",
+     "Secrets from the environment",
+     "Fail to start without a secret"
+    ],
+    "icons": [
+     "display",
+     "key",
+     "gears",
+     "shield"
+    ],
+    "next": "Next: an audit log of every tool call",
+    "hero": "shield",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, three small things. Web pages can't call us unless we say so. Every layer gets only the power it needs. And no secret lives in the code.",
+    "One thing is still missing. When something goes wrong, can we say who did what? Next, the audit log."
+   ]
+  }
+ ]
+}

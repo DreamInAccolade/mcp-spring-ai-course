@@ -1,0 +1,296 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "9.3",
+ "title": "API keys with mcp-security",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 9  ·  Lecture 3",
+    "title": "API keys",
+    "subtitle": "The simplest lock that works",
+    "hero": "key",
+    "chips": [
+     "key",
+     "shield",
+     "server",
+     "code"
+    ]
+   },
+   "beats": [
+    "Let's close the door. The simplest way to protect an MCP server is an API key. One secret per client, sent in a header. It's a good fit for internal tools and server-to-server calls. We'll use a small community library, MCP security, on top of Spring Security."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Dependencies",
+    "title": "Two new entries",
+    "file": "pom.xml  (excerpt)",
+    "code": "<dependency>\n  <groupId>org.springaicommunity</groupId>\n  <artifactId>mcp-server-security</artifactId>\n  <version>0.1.15</version>\n</dependency>\n<dependency>\n  <groupId>org.springframework.boot</groupId>\n  <artifactId>spring-boot-starter-security</artifactId>\n</dependency>",
+    "steps": [
+     {
+      "lines": [
+       1,
+       5
+      ],
+      "note": "Spring AI Community project",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       9
+      ],
+      "note": "Spring Security itself",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "In the pom, two dependencies.",
+    "MCP server security, from the Spring AI Community organization. Version zero point one point fifteen works with Spring AI two point one. It's not in the Spring AI BOM, so we write the version.",
+    "And the Spring Security starter. One warning. The moment you add it, Spring Security locks every endpoint by default. So we must say what we want."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "The keys",
+    "title": "Where keys live",
+    "file": "security/ApiKeySecurityConfig.java  (excerpt)",
+    "code": "@Bean\nApiKeyEntityRepository<ApiKeyEntityImpl> apiKeys(\n        @Value(\"${supporthub.api-key.id}\") String id,\n        @Value(\"${supporthub.api-key.secret}\") String secret) {\n    var key = ApiKeyEntityImpl.builder()\n            .id(id)\n            .secret(secret)\n            .name(\"Support Copilot\")\n            .build();\n    return new InMemoryApiKeyEntityRepository<>(List.of(key));\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       4
+      ],
+      "note": "From the environment, never in Git",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       5,
+       9
+      ],
+      "note": "An id, a secret, a display name",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       10
+      ],
+      "note": "In memory, for now",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "First, where do keys live? In a repository bean.",
+    "We read the key ID and the secret from properties, and those come from environment variables. Never from a file in Git.",
+    "A key has three parts. An ID, like copilot. A secret. And a display name. The library stores the secret hashed with bcrypt, not in clear text.",
+    "We use the in-memory repository. For real use, you'd implement the same small interface on your database, one row per client, so you can revoke a single key."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "The filter chain",
+    "title": "Protect /mcp",
+    "file": "security/ApiKeySecurityConfig.java  (excerpt)",
+    "code": "@Bean\nSecurityFilterChain apiKeyChain(HttpSecurity http,\n        ApiKeyEntityRepository<ApiKeyEntityImpl> apiKeys) {\n    return http\n            .authorizeHttpRequests(auth -> auth\n                    .requestMatchers(\"/mcp\").authenticated()\n                    .anyRequest().denyAll())\n            .sessionManagement(s -> s.sessionCreationPolicy(\n                    SessionCreationPolicy.STATELESS))\n            .with(mcpServerApiKey(),\n                    apiKey -> apiKey.apiKeyRepository(apiKeys))\n            .build();\n}",
+    "steps": [
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "The MCP endpoint needs a caller",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       7,
+       7
+      ],
+      "note": "Everything else is closed",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       8,
+       9
+      ],
+      "note": "Never remember a caller in a session",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       10,
+       11
+      ],
+      "note": "The library's configurer",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Now the security filter chain. This is plain Spring Security.",
+    "Requests to slash MCP must be authenticated.",
+    "Any other request is denied. That includes our admin incident endpoint from section seven. If you don't list it, it's closed. That's the safe default.",
+    "We ask for a stateless policy. Spring Security won't remember a caller in an HTTP session. Every request has to bring its key.",
+    "And the one MCP line. With, MCP server API key, and our repository. It adds a filter that reads the key from the header and checks it."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "path",
+    "kicker": "Live",
+    "title": "Three requests with curl",
+    "steps": [
+     [
+      "No key",
+      "POST /mcp, HTTP 401",
+      "terminal"
+     ],
+     [
+      "Wrong secret",
+      "X-API-key: copilot.nope, HTTP 401",
+      "shield"
+     ],
+     [
+      "Good key",
+      "X-API-key: copilot.<secret>, tools listed",
+      "check"
+     ]
+    ],
+    "highlight": 2,
+    "note": "Header format: id, a dot, then the secret"
+   },
+   "beats": [
+    "I put this config behind a Spring profile, API key, and started the server. Let's try three requests.",
+    "First, a tools list with no key. HTTP 401, unauthorized. Good.",
+    "Second, with a header, X API key, and a wrong secret. 401 again.",
+    "Third, the right one. And we get our nine tools.",
+    "Look at the format. The ID, a dot, and the secret. The ID finds the key, and the secret proves it."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "code",
+    "kicker": "Client side",
+    "title": "The Copilot sends the key",
+    "file": "security/ApiKeyClientConfig.java  (excerpt)",
+    "code": "@Bean\nMcpHttpRequestCustomizer apiKeyHeader(\n        @Value(\"${supporthub.api-key}\") String apiKey) {\n    return McpHttpRequestCustomizer.fromSync(\n            (request, headers, ctx) ->\n                    headers.set(\"X-API-key\", apiKey));\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "A bean Spring AI picks up",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       6
+      ],
+      "note": "Runs before every MCP request",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "And the Copilot needs to send that key. In the client, one bean.",
+    "An MCP HTTP request customizer. Spring AI applies it to our modern connections.",
+    "It runs before every MCP request, and sets the header. The key comes from an environment variable on the Copilot side too. With that, the Copilot works exactly as before."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Be honest",
+    "title": "What an API key can't do",
+    "bullets": [
+     "It names a client, not a person",
+     "No expiry unless you build it",
+     "All or nothing: no scopes",
+     "For users and scopes: OAuth"
+    ],
+    "icons": [
+     "robot",
+     "gauge",
+     "key",
+     "users"
+    ],
+    "hero": "key"
+   },
+   "beats": [
+    "API keys are simple, and that has a price.",
+    "A key names a client, like the Copilot. It doesn't tell you which human is behind it.",
+    "It doesn't expire by itself. You have to rotate it.",
+    "And it's all or nothing. Whoever has the key can call every tool.",
+    "When you need users, short-lived tokens, and permissions per tool, you need OAuth. And that's what the MCP specification describes."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Door locked",
+    "bullets": [
+     "mcp-server-security + Spring Security",
+     "Key = id.secret in X-API-key",
+     "401 without a valid key",
+     "Secrets come from the environment"
+    ],
+    "icons": [
+     "shield",
+     "key",
+     "server",
+     "gears"
+    ],
+    "next": "Next: the MCP authorization spec",
+    "hero": "key",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, with two dependencies and one config class, SupportHub now refuses strangers.",
+    "Next, we take a short break from code, and read the MCP authorization spec together, in plain words."
+   ]
+  }
+ ]
+}

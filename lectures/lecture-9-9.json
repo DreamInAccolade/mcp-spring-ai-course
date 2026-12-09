@@ -1,0 +1,269 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "9.9",
+ "title": "Audit log of every tool call",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 9  ·  Lecture 9",
+    "title": "Audit log",
+    "subtitle": "Who called which tool, and when",
+    "hero": "list-check",
+    "chips": [
+     "list-check",
+     "search",
+     "user-check",
+     "server"
+    ]
+   },
+   "beats": [
+    "Last lecture of the section. An agent closed forty tickets last night. Who asked? Which client? Was it allowed? Without an audit log, you can't answer. With one, it's a search. And since every tool is a Java method, we can log all of them in one place."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The goal",
+    "title": "One line per tool call",
+    "bullets": [
+     "Which tool",
+     "Which caller",
+     "Outcome: ok, denied or error",
+     "How long it took"
+    ],
+    "icons": [
+     "toolbox",
+     "user-check",
+     "list-check",
+     "gauge"
+    ],
+    "hero": "search"
+   },
+   "beats": [
+    "Here's what we want. One line for every tool call, with four facts.",
+    "The tool name.",
+    "The caller. The client from the token, or the ID of the API key.",
+    "The outcome. OK, denied, or an error.",
+    "And the duration, in milliseconds. That's enough to answer most questions, and it contains no customer data."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "The aspect",
+    "title": "Wrap every @McpTool",
+    "file": "audit/ToolAuditAspect.java  (excerpt)",
+    "code": "@Aspect\n@Component\n@Order(Ordered.HIGHEST_PRECEDENCE)\nclass ToolAuditAspect {\n\n    private static final Logger audit =\n            LoggerFactory.getLogger(\"AUDIT\");\n\n    @Around(\"@annotation(\"\n            + \"org.springframework.ai.mcp.annotation.McpTool)\")\n    Object record(ProceedingJoinPoint call) throws Throwable {\n        var method = ((MethodSignature) call.getSignature())\n                .getMethod();\n        String tool = method.getAnnotation(McpTool.class).name();",
+    "steps": [
+     {
+      "lines": [
+       9,
+       10
+      ],
+      "note": "Every method with @McpTool",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       3,
+       3
+      ],
+      "note": "Outside the security check",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       6,
+       7
+      ],
+      "note": "Its own logger name",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       12,
+       14
+      ],
+      "note": "Read the tool name",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "We use a Spring aspect. We add the Spring Boot AspectJ starter to the pom, and write this class.",
+    "Around every method that has the MCP tool annotation. So a new tool is audited the day you write it. Nobody can forget.",
+    "The order, highest precedence. That puts our aspect outside the security check. If pre-authorize refuses a call, we still see it, and we can log it as denied.",
+    "A logger with its own name, audit. So you can send these lines to a separate file or system.",
+    "And we read the tool's name from the annotation. A small trap here. I first tried to receive the annotation as a parameter of the advice, and with tool calls that failed at runtime. Reading it from the method signature works."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "The aspect",
+    "title": "Record the outcome",
+    "file": "audit/ToolAuditAspect.java  (excerpt)",
+    "code": "        long start = System.nanoTime();\n        String outcome = \"ok\";\n        try {\n            return call.proceed();\n        }\n        catch (AccessDeniedException e) {\n            outcome = \"denied\";\n            throw e;\n        }\n        catch (Throwable e) {\n            outcome = \"error:\" + e.getClass().getSimpleName();\n            throw e;\n        }\n        finally {\n            long ms = (System.nanoTime() - start) / 1_000_000;\n            audit.info(\"tool={} caller={} outcome={} ms={}\",\n                    tool, caller(), outcome, ms);\n        }",
+    "steps": [
+     {
+      "lines": [
+       4,
+       4
+      ],
+      "note": "Run the real tool",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       8
+      ],
+      "note": "Refused by a scope check",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       12
+      ],
+      "note": "The class name, not the message",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       14,
+       17
+      ],
+      "note": "Always one line",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "The rest of the method.",
+    "We run the real tool, with proceed.",
+    "If Spring Security throws access denied, the outcome is denied, and we rethrow. We never hide the exception.",
+    "For any other error, we keep only the class name. Not the message. A message can contain customer data.",
+    "And in finally, we always write one line. The caller comes from the security context. It's the name of the current authentication, or anonymous user, in open mode."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "path",
+    "kicker": "Live",
+    "title": "Read the log",
+    "steps": [
+     [
+      "Read-only bot",
+      "tool=get_ticket caller=readonly-bot outcome=ok",
+      "search"
+     ],
+     [
+      "Same bot",
+      "tool=assign_ticket outcome=denied ms=1",
+      "shield"
+     ],
+     [
+      "Copilot",
+      "tool=assign_ticket caller=support-copilot outcome=ok",
+      "check"
+     ]
+    ],
+    "highlight": 1,
+    "note": "The denied call never reached the database"
+   },
+   "beats": [
+    "Let's replay the tests from lecture six, and read the log.",
+    "The read-only bot reads ticket one. Tool, get ticket. Caller, read-only bot. Outcome, OK.",
+    "Then it tries to assign. Outcome, denied, in one millisecond. The tool's code never ran.",
+    "And the Copilot's call. Caller, support copilot, outcome OK.",
+    "That second line is the interesting one. A denied call is a signal. Either a client is misconfigured, or someone is trying something. In a real system, you'd alert on a burst of those."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Do and don't",
+    "title": "A useful, safe audit log",
+    "bullets": [
+     "Do: log every call, also denied ones",
+     "Don't: log arguments with personal data",
+     "Do: add the ticket id if you need it",
+     "Do: ship it where the app can't edit it"
+    ],
+    "icons": [
+     "check",
+     "users",
+     "table",
+     "cloud"
+    ],
+    "hero": "list-check"
+   },
+   "beats": [
+    "A few rules for a good audit log.",
+    "Log every call. Especially the denied ones.",
+    "Don't log full arguments. A ticket description can hold names, emails, or worse. And remember lecture two, it can hold hostile text.",
+    "If you need more detail, add safe identifiers, like the ticket ID. Not the content.",
+    "And send the audit log somewhere the application can't change it. If an attacker controls the server, they shouldn't be able to erase their tracks."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Section 9 done",
+    "bullets": [
+     "Threats: deputy, passthrough, injection",
+     "API keys, then OAuth with scopes",
+     "Audience check: tokens for us only",
+     "Origins, least privilege, secrets",
+     "An audit line for every tool call"
+    ],
+    "icons": [
+     "shield",
+     "key",
+     "fingerprint",
+     "gears",
+     "list-check"
+    ],
+    "next": "Next: Section 10, testing and debugging",
+    "hero": "award",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "And that's section nine. Look at what changed. SupportHub knows who calls it. It accepts only tokens made for it. Each tool checks a scope. And every call leaves a trace.",
+    "Security is never finished, but this is a solid base, and you can explain every piece of it. In the next section, we make sure it all keeps working, with tests. See you there."
+   ]
+  }
+ ]
+}

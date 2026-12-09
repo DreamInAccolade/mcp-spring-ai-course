@@ -1,0 +1,266 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "9.4",
+ "title": "The MCP authorization spec in plain words",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 9  ·  Lecture 4",
+    "title": "MCP authorization",
+    "subtitle": "OAuth 2.1, in plain words",
+    "hero": "fingerprint",
+    "chips": [
+     "fingerprint",
+     "key",
+     "server",
+     "route"
+    ]
+   },
+   "beats": [
+    "API keys got us started. For real users and real permissions, MCP uses OAuth 2.1. The spec has many RFC numbers in it, and it can look scary. It isn't. In this lecture, I'll walk you through it with no code, so the next two lectures feel easy."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Who is who",
+    "title": "Three roles",
+    "cards": [
+     [
+      "MCP client",
+      "The OAuth client. Our Copilot",
+      "robot"
+     ],
+     [
+      "MCP server",
+      "The resource server. SupportHub",
+      "server"
+     ],
+     [
+      "Authorization server",
+      "Logs users in, issues tokens",
+      "fingerprint"
+     ]
+    ]
+   },
+   "beats": [
+    "OAuth has three roles, and MCP maps onto them directly.",
+    "The MCP client is the OAuth client. It wants to call tools. For us, the Copilot.",
+    "The MCP server is the resource server. It owns the data, and it checks tokens. That's SupportHub.",
+    "And the authorization server. It logs users in, and it issues tokens. It can be Keycloak, Okta, Entra, or a small Spring application. One important point. Your MCP server does not issue tokens. It only checks them."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "First",
+    "title": "Is it required?",
+    "bullets": [
+     "Authorization is optional in MCP",
+     "HTTP servers should follow this spec",
+     "STDIO servers should not",
+     "STDIO: credentials from the environment"
+    ],
+    "icons": [
+     "list-check",
+     "cloud",
+     "terminal",
+     "gears"
+    ],
+    "hero": "route"
+   },
+   "beats": [
+    "First question. Do you have to do all this?",
+    "No. Authorization is optional in MCP.",
+    "But when a server over HTTP needs it, it should follow this spec, so every client knows what to do.",
+    "A STDIO server should not use this flow.",
+    "A STDIO server is a local process, started by the client. It takes its credentials from the environment, like an API token in an environment variable."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "path",
+    "kicker": "The flow",
+    "title": "From 401 to a token",
+    "steps": [
+     [
+      "401",
+      "Server answers with WWW-Authenticate",
+      "shield"
+     ],
+     [
+      "Resource metadata",
+      "Which authorization server to use",
+      "file-code"
+     ],
+     [
+      "Server metadata",
+      "Its endpoints and features",
+      "sitemap"
+     ],
+     [
+      "Token",
+      "Login with PKCE, token for this server",
+      "key"
+     ],
+     [
+      "Retry",
+      "Authorization: Bearer on every request",
+      "check"
+     ]
+    ],
+    "highlight": 3,
+    "note": "The client discovers everything from one 401"
+   },
+   "beats": [
+    "Here's the whole flow. A client that knows nothing can find its way from a single error.",
+    "The client calls the server with no token. The server answers 401, with a header, WWW authenticate. In it, there's a link.",
+    "The link points to the protected resource metadata, a small JSON document on the MCP server. It says, I am this resource, and my tokens come from this authorization server. Every protected MCP server must publish it. And if the link is missing, the client looks for it at a well-known address.",
+    "Then the client fetches the authorization server's own metadata. Where to send the user, where to get tokens, what it supports.",
+    "Now the normal OAuth part. The user logs in, in a browser, with PKCE. And the client gets an access token.",
+    "It retries the MCP request, with the token in the authorization header. And it sends that header on every request, never in the URL.",
+    "That's the beauty of it. You give a client one URL, and it discovers the rest."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The key rule",
+    "title": "A token for one server only",
+    "bullets": [
+     "Client sends resource=<server URL>",
+     "The token's audience is that server",
+     "The server must check the audience",
+     "No token passthrough"
+    ],
+    "icons": [
+     "route",
+     "key",
+     "user-check",
+     "shield"
+    ],
+    "hero": "key"
+   },
+   "beats": [
+    "Now the most important rule in the spec. A token is for one server only.",
+    "When the client asks for a token, it must add a parameter, resource, with the URL of the MCP server it wants to call.",
+    "The authorization server writes that URL into the token, as its audience.",
+    "And the MCP server must check it. A token made for another server is refused, even if the signature is perfect.",
+    "That's what stops token passthrough, from lecture one. A server never forwards the token it received. And a token stolen in one place can't be replayed in another."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Scopes",
+    "title": "Permissions inside the token",
+    "bullets": [
+     "A scope is a named permission",
+     "Ask for the minimum first",
+     "401: no token or a bad one",
+     "403: valid token, missing scope"
+    ],
+    "icons": [
+     "list-check",
+     "gauge",
+     "shield",
+     "key"
+    ],
+    "hero": "list-check"
+   },
+   "beats": [
+    "Then, scopes. What may this token do?",
+    "A scope is just a named permission, like tickets read, or tickets write.",
+    "Clients should ask for the minimum they need, and ask for more only when an operation requires it. The spec calls that step-up.",
+    "The status codes matter. 401 means, I don't know you. No token, or a bad one.",
+    "403 means, I know you, but this token doesn't have the scope. And the server can say which scope is missing."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Registration",
+    "title": "How does the server know the client?",
+    "bullets": [
+     "Pre-registered: you create it by hand",
+     "Client ID Metadata Document: the new way",
+     "Dynamic Client Registration: deprecated",
+     "More in lecture seven"
+    ],
+    "icons": [
+     "user-gear",
+     "file-code",
+     "gears",
+     "graduation"
+    ],
+    "hero": "users"
+   },
+   "beats": [
+    "Last piece. The authorization server must know the client. There are three ways.",
+    "Pre-registration. An admin creates the client by hand, and gives it an ID. Perfect inside a company.",
+    "Client ID metadata documents. The client's ID is a URL, and the authorization server reads the client's details there. That's the recommended way now, when the client and the server have never met.",
+    "And dynamic client registration, where the client registers itself with a POST. It still works, but the spec marks it deprecated.",
+    "We'll look closer at these in lecture seven."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "The spec in five lines",
+    "bullets": [
+     "MCP server = resource server",
+     "401 leads to the metadata",
+     "Token audience = this server",
+     "Scopes: 401 vs 403",
+     "Tokens in the header, never the URL"
+    ],
+    "icons": [
+     "server",
+     "file-code",
+     "key",
+     "list-check",
+     "shield"
+    ],
+    "next": "Next: a local authorization server",
+    "hero": "fingerprint",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, that's the MCP authorization spec. The server checks tokens, and tells clients where to get them. Tokens are made for one server. And scopes say what they can do.",
+    "Now let's build it. First, we need something that issues tokens. Next lecture, a local authorization server, in about thirty lines of configuration."
+   ]
+  }
+ ]
+}

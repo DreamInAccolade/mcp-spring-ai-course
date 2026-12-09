@@ -1,0 +1,269 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "9.6",
+ "title": "SupportHub as an OAuth resource server, scopes per tool",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 9  ·  Lecture 6",
+    "title": "Resource server",
+    "subtitle": "Tokens in, scopes per tool",
+    "hero": "shield",
+    "chips": [
+     "shield",
+     "key",
+     "toolbox",
+     "user-check"
+    ]
+   },
+   "beats": [
+    "Now SupportHub learns to check tokens. Three steps. Accept only valid tokens made for us. Give each tool the scope it needs. And teach the Copilot to fetch a token. It's a long lecture, so take your time."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Step 1",
+    "title": "The OAuth filter chain",
+    "file": "security/OAuthSecurityConfig.java  (excerpt)",
+    "code": "@Configuration\n@Profile(\"oauth\")\n@EnableMethodSecurity\nclass OAuthSecurityConfig {\n\n    @Bean\n    SecurityFilterChain oauthChain(HttpSecurity http,\n            @Value(\"${supporthub.issuer-uri}\") String issuer) {\n        return http\n                .authorizeHttpRequests(auth -> auth\n                        .requestMatchers(\"/mcp\").authenticated()\n                        .anyRequest().denyAll())\n                .with(mcpServerOAuth2(), mcp -> {\n                    mcp.authorizationServer(issuer);\n                    mcp.validateAudienceClaim(true);\n                })\n                .build();\n    }\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "A second profile: oauth",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       13,
+       14
+      ],
+      "note": "Who issues our tokens",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       15,
+       15
+      ],
+      "note": "Off by default. Turn it on",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       3,
+       3
+      ],
+      "note": "Needed for step 2",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Step one, a new config class. We add the Spring Boot resource server starter to the pom, and write this.",
+    "It's behind a profile, OAuth. So we keep three modes. No profile for quick local work, API key, and OAuth.",
+    "The same rules as before. And the MCP line is now, MCP server OAuth 2, with the authorization server's address. The library fetches its public keys, checks every token's signature and expiry, and publishes the protected resource metadata for us.",
+    "And this line matters. Validate audience claim, true. It's off by default in this version. With it, a token made for another server is refused. That's the rule from the spec.",
+    "Also note, enable method security, at the top. We need it now."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Step 2",
+    "title": "One scope per kind of tool",
+    "file": "tools/TicketTools.java  (excerpt)",
+    "code": "@PreAuthorize(\"hasAuthority('SCOPE_tickets.read')\")\n@McpTool(name = \"search_tickets\", ...)\npublic List<TicketSummary> searchTickets(...) { ... }\n\n@PreAuthorize(\"hasAuthority('SCOPE_tickets.write')\")\n@McpTool(name = \"assign_ticket\", ...)\npublic TicketDetails assignTicket(...) { ... }",
+    "steps": [
+     {
+      "lines": [
+       1,
+       1
+      ],
+      "note": "Spring adds the SCOPE_ prefix",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       5
+      ],
+      "note": "Writing needs more",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Step two, scopes per tool. Our tools are Spring beans, so we can use method security.",
+    "On search tickets, pre-authorize, has authority, scope tickets read. Spring Security turns each scope of the token into an authority, with the prefix, scope underscore. Get ticket and list customers get the same line.",
+    "And on assign ticket, tickets write. Same for create, comment, bulk reassign, close, and reopen. Two scopes are enough here. Don't create one scope per tool, unless you really need it. Nobody wants to manage forty scopes."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "path",
+    "kicker": "Live",
+    "title": "Test with two tokens",
+    "steps": [
+     [
+      "No token",
+      "401 + link to the metadata",
+      "shield"
+     ],
+     [
+      "Read token",
+      "get_ticket works",
+      "search"
+     ],
+     [
+      "Read token",
+      "assign_ticket: Access Denied",
+      "key"
+     ],
+     [
+      "Write token",
+      "assign_ticket works",
+      "check"
+     ]
+    ],
+    "highlight": 3,
+    "note": "The denial comes back as a tool error"
+   },
+   "beats": [
+    "Let's start SupportHub with the OAuth profile, and test.",
+    "No token. 401, and the WWW authenticate header has resource metadata, with the URL of our metadata document. That document was generated for us.",
+    "Now a token from the read-only bot. Get ticket, number one. It works.",
+    "Same token, but now assign ticket. Ticket three, to Lee. The result says, access denied, and is error is true.",
+    "And with the Copilot's token, which has tickets write, the same call works.",
+    "One honest note. With method security, the denial comes back as a tool error, with HTTP 200. The model can read it, and explain it to the user. The spec also describes an HTTP 403 with the missing scope, which lets a client ask for a bigger token automatically. This simple setup doesn't send that."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Step 3",
+    "title": "The Copilot gets a token",
+    "file": "security/OAuthClientConfig.java  (excerpt)",
+    "code": "tokenClient.addParametersConverter(grant -> {\n    var extra = new LinkedMultiValueMap<String, String>();\n    extra.add(\"resource\", \"http://localhost:8080/mcp\");\n    return extra;\n});\n...\n@Bean\nMcpHttpRequestCustomizer bearerToken(\n        OAuth2AuthorizedClientManager tokens) {\n    return McpHttpRequestCustomizer.fromSync(\n            (request, headers, ctx) -> {\n        var authorized = tokens.authorize(OAuth2AuthorizeRequest\n                .withClientRegistrationId(REGISTRATION)\n                .principal(\"support-copilot\")\n                .build());\n        headers.set(\"Authorization\", \"Bearer \"\n                + authorized.getAccessToken().getTokenValue());\n    });\n}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       5
+      ],
+      "note": "Say which server the token is for",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       12,
+       15
+      ],
+      "note": "Cached, renewed when it expires",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       16,
+       17
+      ],
+      "note": "On every MCP request",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Step three, the client. The Copilot needs a token before it calls SupportHub. We add Spring's OAuth 2 client starter, and declare the registration in YAML. Client ID, secret, client credentials, and the token URL.",
+    "In the config class, we add the resource parameter to the token request. Spring's client doesn't send it by itself.",
+    "Then, the same kind of bean as for the API key. A request customizer. It asks Spring's authorized client manager for a token. Registration is a constant, with the name from our YAML, supporthub. The manager keeps the token in memory, and gets a new one when it expires. We don't manage that.",
+    "And we set the authorization header, bearer, and the token. A small note. The community library has a ready-made client module, but in this version it only covers the older transport. For modern connections, these few lines do the job."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Live",
+    "title": "End to end",
+    "bullets": [
+     "Copilot asks: open, high priority?",
+     "It gets a token, then calls search_tickets",
+     "Assign ticket 1 to Sam: done",
+     "SupportHub knows the caller: support-copilot"
+    ],
+    "icons": [
+     "comments",
+     "key",
+     "check",
+     "user-check"
+    ],
+    "hero": "robot"
+   },
+   "beats": [
+    "Let's run everything. The authorization server, SupportHub with OAuth, and the Copilot with its OAuth profile.",
+    "We ask, which tickets are open with high priority? Then assign ticket one to Sam.",
+    "Behind the scenes, the Copilot got a token, and called search tickets.",
+    "Then assign ticket. And Claude reports, ticket one is now assigned to Sam.",
+    "And on the server side, we now know who called. The token's subject is support copilot. Keep that in mind. We'll write it to an audit log in the last lecture of this section."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Tokens and scopes",
+    "bullets": [
+     "mcpServerOAuth2 + issuer",
+     "validateAudienceClaim(true)",
+     "@PreAuthorize with SCOPE_...",
+     "Client: resource + Bearer header"
+    ],
+    "icons": [
+     "shield",
+     "key",
+     "toolbox",
+     "robot"
+    ],
+    "next": "Next: client registration and issuer checks",
+    "hero": "shield",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, SupportHub now accepts only tokens made for it, and each tool checks its scope. That's real authorization.",
+    "Take a break, you've earned it. When you're back, we'll look at how unknown clients introduce themselves, and one more check clients must do."
+   ]
+  }
+ ]
+}

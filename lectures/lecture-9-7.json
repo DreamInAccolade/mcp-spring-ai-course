@@ -1,0 +1,232 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "9.7",
+ "title": "Client ID Metadata Documents and issuer checks",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 9  ·  Lecture 7",
+    "title": "Unknown clients",
+    "subtitle": "Client ID documents and issuer checks",
+    "hero": "fingerprint",
+    "chips": [
+     "fingerprint",
+     "file-code",
+     "users",
+     "shield"
+    ]
+   },
+   "beats": [
+    "Our Copilot was registered by hand, and that's perfect inside a company. But think about a public MCP server. Thousands of clients you've never heard of, like desktop apps and IDEs, want to connect. How does your authorization server know them? This lecture is concept only, and it will save you some confusion later."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Three ways",
+    "title": "How a client gets its ID",
+    "cards": [
+     [
+      "Pre-registration",
+      "An admin creates the client",
+      "user-gear"
+     ],
+     [
+      "Client ID Metadata Document",
+      "The ID is a URL the server can read",
+      "file-code"
+     ],
+     [
+      "Dynamic registration",
+      "The client registers itself. Deprecated",
+      "gears"
+     ]
+    ]
+   },
+   "beats": [
+    "There are three ways for a client to get a client ID.",
+    "Pre-registration. An admin creates the client, like we did in YAML. If a client has this for a server, it should use it first.",
+    "Client ID metadata documents. I'll say CIMD from now on. It's the recommended way when the client and the server have never met.",
+    "And dynamic client registration. The client calls a registration endpoint, and receives an ID. The current spec marks it deprecated, and keeps it only for older authorization servers."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "CIMD",
+    "title": "The client ID is a URL",
+    "file": "https://app.example.com/oauth/client-metadata.json",
+    "code": "{\n  \"client_id\":\n    \"https://app.example.com/oauth/client-metadata.json\",\n  \"client_name\": \"Example MCP Client\",\n  \"redirect_uris\": [\n    \"http://127.0.0.1:3000/callback\"\n  ],\n  \"grant_types\": [\"authorization_code\"],\n  \"token_endpoint_auth_method\": \"none\"\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       3
+      ],
+      "note": "Must match the document's own URL",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       4,
+       4
+      ],
+      "note": "Shown on the consent page",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       5,
+       7
+      ],
+      "note": "Only these redirects are allowed",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "Here's the idea. The client publishes a small JSON document on its own website, over HTTPS. And the URL of that document is its client ID.",
+    "Inside, the client ID field must be exactly that same URL. The authorization server fetches the document, and checks that they match.",
+    "The client name. That's what the user sees on the consent page. Example MCP client wants to access your tickets.",
+    "And the redirect URIs. The authorization server only sends the login result to one of these. So someone who copies the client ID can't have the result sent to their own site."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Why it's better",
+    "title": "No registration database",
+    "bullets": [
+     "Nothing to store before first use",
+     "The domain says who the client is",
+     "Works across authorization servers",
+     "Advertised in the server's metadata"
+    ],
+    "icons": [
+     "database",
+     "building",
+     "route",
+     "file-code"
+    ],
+    "hero": "file-code"
+   },
+   "beats": [
+    "Why is this better than dynamic registration?",
+    "The authorization server stores nothing in advance. No pile of thousands of registrations, many of them abandoned.",
+    "The identity comes from a domain. If the document lives on a domain you know, you know who is asking. And the server can have a policy, for example, only allow these domains.",
+    "The same client ID works with any authorization server.",
+    "And a server says it supports this in its metadata, with a flag, client ID metadata document supported. Clients check that flag before they try. In our community library, it's one switch on the authorization server, off by default."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Issuer checks",
+    "title": "The mix-up attack",
+    "bullets": [
+     "A client may talk to several auth servers",
+     "A malicious one wants an honest one's code",
+     "The client records the issuer it expects",
+     "And compares it with iss in the answer"
+    ],
+    "icons": [
+     "sitemap",
+     "wand",
+     "list-check",
+     "user-check"
+    ],
+    "hero": "shield"
+   },
+   "beats": [
+    "Second topic, a check on the client side. Issuer validation.",
+    "An MCP client often talks to several authorization servers. One for each MCP server it uses.",
+    "In a mix-up attack, a malicious server tricks the client into sending a login code from an honest server to the attacker's token endpoint.",
+    "The defense is simple. Before the client sends the user to log in, it records which issuer it's talking to.",
+    "And when the answer comes back, it contains a parameter, I S S, the issuer. The client compares it with what it recorded, as an exact string. If it's different, the client stops, and sends the code nowhere."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "For you",
+    "title": "What this means in practice",
+    "bullets": [
+     "Internal agents: pre-register, no self-registration",
+     "Public server: enable CIMD on the auth server",
+     "Writing a client: use a maintained library",
+     "Never follow metadata blindly"
+    ],
+    "icons": [
+     "building",
+     "cloud",
+     "toolbox",
+     "search"
+    ],
+    "hero": "graduation"
+   },
+   "beats": [
+    "So, what do you do with all this?",
+    "For internal agents, like our Copilot, pre-register. It's simple, and you control everything. And close the door you don't use. In this version, the community library leaves dynamic registration on by default. I tried it on our local server, and a request with no credentials got a new client ID. One property turns it off. Dynamic client registration, enabled, false.",
+    "If you publish an MCP server for the outside world, choose an authorization server that supports CIMD, and turn it on.",
+    "If you write a client with a user login, don't code these checks by hand. Use a maintained OAuth library that does issuer validation and PKCE for you.",
+    "And one habit to keep. Metadata is input from the network. A client should only fetch HTTPS URLs, and be careful with addresses that point inside its own network."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Clients, introduced",
+    "bullets": [
+     "Pre-registered first, then CIMD",
+     "Dynamic registration is deprecated",
+     "CIMD: client_id is an HTTPS URL",
+     "Clients compare iss with the expected issuer"
+    ],
+    "icons": [
+     "user-gear",
+     "gears",
+     "file-code",
+     "shield"
+    ],
+    "next": "Next: origins, least privilege, secrets",
+    "hero": "fingerprint",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, three ways to register, with a clear order. And one check that protects clients from being mixed up.",
+    "Enough theory. Next, three practical hardening steps for our server, with code."
+   ]
+  }
+ ]
+}
