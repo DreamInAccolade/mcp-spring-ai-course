@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.util.unit.DataSize;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Lecture 11.3: _meta.traceparent becomes the traceparent header. */
@@ -17,7 +18,8 @@ class MetaTraceparentFilterTest {
             "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 
     MetaTraceparentFilter filter =
-            new MetaTraceparentFilter(JsonMapper.builder().build());
+            new MetaTraceparentFilter(JsonMapper.builder().build(),
+                    DataSize.ofKilobytes(1));
 
     HttpServletRequest pass(MockHttpServletRequest request)
             throws Exception {
@@ -61,5 +63,14 @@ class MetaTraceparentFilterTest {
     void brokenJsonIsLeftToTheTransport() throws Exception {
         var seen = pass(post("not json"));
         assertThat(seen.getHeader("traceparent")).isNull();
+    }
+
+    @Test
+    void oversizedBodyIsRejectedBeforeItIsBuffered() throws Exception {
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain();
+        filter.doFilter(post("x".repeat(2000)), response, chain);
+        assertThat(response.getStatus()).isEqualTo(413);
+        assertThat(chain.getRequest()).isNull();
     }
 }

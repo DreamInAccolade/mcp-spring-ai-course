@@ -16,9 +16,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -37,8 +39,13 @@ class MetaTraceparentFilter extends OncePerRequestFilter {
 
     private final JsonMapper json;
 
-    MetaTraceparentFilter(JsonMapper json) {
+    private final int maxBody;
+
+    MetaTraceparentFilter(JsonMapper json,
+            @Value("${spring.ai.mcp.server.modern.max-request-size:16MB}")
+            DataSize maxBody) {
         this.json = json;
+        this.maxBody = Math.toIntExact(maxBody.toBytes());
     }
 
     @Override
@@ -52,7 +59,13 @@ class MetaTraceparentFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
             HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        byte[] body = request.getInputStream().readAllBytes();
+        // This filter runs before authentication: never buffer more
+        // than the transport would accept anyway.
+        byte[] body = request.getInputStream().readNBytes(maxBody + 1);
+        if (body.length > maxBody) {
+            response.setStatus(413);
+            return;
+        }
         chain.doFilter(new Replay(request, body, traceparentIn(body)),
                 response);
     }

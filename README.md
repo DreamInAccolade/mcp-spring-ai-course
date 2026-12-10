@@ -82,7 +82,7 @@ cd section-10-support-copilot-evals && ./mvnw test -Dtest=ToolChoiceEvalTest
 Folder `section-11-supporthub-mcp-production`: the Section 10 server plus metrics, tracing, limits, image builds and Kubernetes files.
 ```bash
 cd section-11-supporthub-mcp-production
-./mvnw test                                  # 48 tests (Docker needed)
+./mvnw test                                  # 49 tests (Docker needed)
 
 # JVM container image (no Dockerfile)
 ./mvnw spring-boot:build-image -DskipTests -Dspring-boot.build-image.imageName=supporthub-mcp:0.1.0
@@ -91,11 +91,11 @@ cd section-11-supporthub-mcp-production
 ./mvnw -Pnative spring-boot:build-image -DskipTests -Daot.profiles=apikey \
   -Dspring-boot.build-image.imageName=supporthub-mcp:0.1.0-native
 
-# Kubernetes (edit the image name and create the real Secret first)
+# Kubernetes (edit the image name; create the namespace and the real Secret first)
 kubectl apply -f k8s/
 ```
 - Metrics and health are on the management port 9090 (`/actuator/prometheus`, `/actuator/health/liveness`, `/actuator/health/readiness`). Each tool call is timed as `mcp.tool.call` with the tags `tool` and `outcome`.
 - Tracing: OTLP to `OTLP_TRACES_URL` (default `http://localhost:4318/v1/traces`), sampling `TRACE_SAMPLING` (default 0.1). `MetaTraceparentFilter` copies `params._meta.traceparent` to the `traceparent` header. Local Jaeger: `docker run --rm -p 16686:16686 -p 4318:4318 jaegertracing/jaeger`.
 - Limits: `spring.ai.mcp.server.modern.max-request-size` (1MB here), `SUPPORTHUB_RATE_LIMIT` calls per caller per minute (default 120, in memory, one counter per instance).
 - Several instances must share `MCP_STATE_SECRET`.
-- `k8s/secret.example.yaml` is an example only. `registry/server.json` is a sample entry for the MCP Registry (lecture 11.9); SupportHub itself is an internal server and is not published.
+- `k8s/examples/secret.yaml` is an example only and is not applied with the folder. `registry/server.json` is a sample entry for the MCP Registry (lecture 11.9); SupportHub itself is an internal server and is not published.

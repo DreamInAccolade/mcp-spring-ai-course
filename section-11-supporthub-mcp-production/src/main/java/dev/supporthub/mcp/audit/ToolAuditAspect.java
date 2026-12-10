@@ -60,8 +60,11 @@ class ToolAuditAspect {
         }
         finally {
             long ms = (System.nanoTime() - start) / 1_000_000;
+            Throwable error = observation.getContext().getError();
             audit.info("tool={} caller={} outcome={} ms={}",
-                    tool, caller(), outcome, ms);
+                    tool, caller(), error == null ? outcome
+                            : outcome + ":" + error.getClass().getSimpleName(),
+                    ms);
             observation.lowCardinalityKeyValue("outcome", outcome);
             observation.stop();
         }
