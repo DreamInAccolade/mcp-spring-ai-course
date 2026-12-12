@@ -1,0 +1,193 @@
+[ {
+  "description" : "Add a comment to a ticket's conversation.",
+  "destructive" : false,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "author" : {
+        "description" : "Who writes it, e.g. sam",
+        "type" : "string"
+      },
+      "body" : {
+        "description" : "The comment text",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The ticket ID",
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id", "author", "body" ],
+    "type" : "object"
+  },
+  "name" : "add_comment",
+  "readOnly" : false
+}, {
+  "description" : "Assign a ticket to a support agent. An OPEN ticket moves to IN_PROGRESS. Assigning again to the same agent changes nothing.",
+  "destructive" : false,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "agent" : {
+        "description" : "Agent username, e.g. sam",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The ticket ID",
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id", "agent" ],
+    "type" : "object"
+  },
+  "name" : "assign_ticket",
+  "readOnly" : false
+}, {
+  "description" : "Move every ticket that is not CLOSED from one agent to another, e.g. when an agent goes on holiday. Reports progress while it works.",
+  "destructive" : false,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "from" : {
+        "description" : "Current agent username",
+        "type" : "string"
+      },
+      "to" : {
+        "description" : "New agent username",
+        "type" : "string"
+      }
+    },
+    "required" : [ "from", "to" ],
+    "type" : "object"
+  },
+  "name" : "bulk_reassign",
+  "readOnly" : false
+}, {
+  "description" : "Close a ticket. The user is asked to confirm before anything changes.",
+  "destructive" : true,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirmed" : {
+        "description" : "Only for clients that cannot show a form: true once the user confirmed in the chat",
+        "type" : "boolean"
+      },
+      "ticketId" : {
+        "description" : "Ticket id, e.g. 4",
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "ticketId" ],
+    "type" : "object"
+  },
+  "name" : "close_ticket",
+  "readOnly" : false
+}, {
+  "description" : "Create a new ticket for an existing customer. Use list_customers first if you are not sure of the exact customer name.",
+  "destructive" : false,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "customer" : {
+        "description" : "Exact customer name",
+        "type" : "string"
+      },
+      "description" : {
+        "description" : "What happened, in detail",
+        "type" : "string"
+      },
+      "priority" : {
+        "description" : "Priority, MEDIUM if omitted",
+        "enum" : [ "LOW", "MEDIUM", "HIGH", "URGENT" ],
+        "type" : "string"
+      },
+      "subject" : {
+        "description" : "One-line summary, max 200 chars",
+        "type" : "string"
+      }
+    },
+    "required" : [ "customer", "subject", "description" ],
+    "type" : "object"
+  },
+  "name" : "create_ticket",
+  "readOnly" : false
+}, {
+  "description" : "Get one ticket by its numeric ID, with the full description and all comments.",
+  "destructive" : false,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The ticket ID, e.g. 42",
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "get_ticket",
+  "readOnly" : true
+}, {
+  "description" : "List all customers with their plan (FREE, PRO, ENTERPRISE), sorted by name.",
+  "destructive" : false,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "list_customers",
+  "readOnly" : true
+}, {
+  "description" : "Reopen a closed ticket. Asks the user why.",
+  "destructive" : false,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "ticketId" : {
+        "description" : "Ticket id",
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "ticketId" ],
+    "type" : "object"
+  },
+  "name" : "reopen_ticket",
+  "readOnly" : false
+}, {
+  "description" : "Search help desk tickets. All filters are optional and combined with AND. Results are sorted by priority (most urgent first), then newest first. Returns short summaries; call get_ticket for the full description and comments.",
+  "destructive" : false,
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "limit" : {
+        "description" : "Max results, 1 to 50 (default 10)",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "priority" : {
+        "description" : "Only tickets with this priority",
+        "enum" : [ "LOW", "MEDIUM", "HIGH", "URGENT" ],
+        "type" : "string"
+      },
+      "status" : {
+        "description" : "Only tickets with this status",
+        "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED" ],
+        "type" : "string"
+      },
+      "text" : {
+        "description" : "Words to find in the subject or the customer name, case-insensitive",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "search_tickets",
+  "readOnly" : true
+} ]

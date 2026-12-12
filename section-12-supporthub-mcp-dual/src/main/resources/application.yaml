@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: supporthub-mcp
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  ai:
+    mcp:
+      server:
+        name: supporthub-mcp
+        version: 0.1.0
+        protocol: MODERN
+        modern:
+          request-state-secret: ${MCP_STATE_SECRET:}
+          list-ttl: 5m
+          max-request-size: 1MB
+        instructions: >
+          Help desk tools for SupportHub: tickets,
+          customers and knowledge base articles.
+server:
+  shutdown: graceful
+  tomcat:
+    connection-timeout: 5s
+supporthub:
+  rate-limit:
+    per-minute: ${SUPPORTHUB_RATE_LIMIT:120}
+  api-key:
+    id: ${SUPPORTHUB_API_KEY_ID}
+    secret: ${SUPPORTHUB_API_KEY_SECRET}
+  issuer-uri: ${SUPPORTHUB_ISSUER_URI:http://localhost:9000}
+management:
+  server:
+    port: 9090
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${TRACE_SAMPLING:0.1}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACES_URL:http://localhost:4318/v1/traces}

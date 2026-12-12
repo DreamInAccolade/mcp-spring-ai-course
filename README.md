@@ -99,3 +99,35 @@ kubectl apply -f k8s/
 - Limits: `spring.ai.mcp.server.modern.max-request-size` (1MB here), `SUPPORTHUB_RATE_LIMIT` calls per caller per minute (default 120, in memory, one counter per instance).
 - Several instances must share `MCP_STATE_SECRET`.
 - `k8s/examples/secret.yaml` is an example only and is not applied with the folder. `registry/server.json` is a sample entry for the MCP Registry (lecture 11.9); SupportHub itself is an internal server and is not published.
+
+## Migration and legacy clients (Section 12)
+Four small folders, one per lecture.
+
+| Folder | Lecture | What it is |
+| --- | --- | --- |
+| `section-12-inventory-mcp-1x` | 12.1 | A small MCP server on Spring Boot 3.5 and Spring AI 1.1 (the "before") |
+| `section-12-inventory-mcp-2x` | 12.1 | The same server moved to Spring Boot 4.2 and Spring AI 2.1 (the "after") |
+| `section-12-supporthub-mcp-dual` | 12.2, 12.3 | SupportHub from Section 11, able to start for modern clients or for older Streamable HTTP clients |
+| `section-12-shipping-mcp` | 12.4 | An MCP server that wraps an existing REST API with `RestClient` |
+
+```bash
+# 12.1: run the old and the new version (both on port 8090, one at a time)
+cd section-12-inventory-mcp-1x && ./mvnw spring-boot:run
+cd section-12-inventory-mcp-2x && ./mvnw spring-boot:run
+
+# 12.2 / 12.3: one jar, two instances, one protocol each
+cd section-12-supporthub-mcp-dual
+./mvnw test                                   # 52 tests (Docker needed)
+./mvnw -DskipTests package
+java -jar target/*.jar                        # modern clients, port 8080
+SPRING_AI_MCP_SERVER_PROTOCOL=STREAMABLE SERVER_PORT=8082 MANAGEMENT_SERVER_PORT=9092 \
+  java -jar target/*.jar                      # older clients, port 8082
+
+# 12.4: REST wrapper with a built-in stub of the shipping API
+cd section-12-shipping-mcp
+./mvnw test                                   # 3 tests, no Docker
+./mvnw spring-boot:run -Dspring-boot.run.profiles=stub   # port 8095
+```
+- What breaks when you move from Spring AI 1.x to 2.x in this sample: the MCP annotation package (`org.springaicommunity.mcp.annotation` becomes `org.springframework.ai.mcp.annotation`), Jackson 2 becomes Jackson 3 (`tools.jackson`), and a checked exception thrown by a tool turns into a protocol error, so the 2.x version uses an unchecked exception.
+- One instance speaks one protocol. The classes that need the modern protocol carry `@ConditionalOnProperty(name = "spring.ai.mcp.server.protocol", havingValue = "MODERN")`; `LegacyCloseTicketTools` is the Streamable HTTP version of the close confirmation.
+- The legacy instance has no `reopen_ticket` and no incident mode tools.

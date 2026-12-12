@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: inventory-mcp
+  ai:
+    mcp:
+      server:
+        name: inventory-mcp
+        version: 0.2.0
+        protocol: STREAMABLE
+server:
+  port: 8090

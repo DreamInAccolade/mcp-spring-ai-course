@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: shipping-mcp
+  ai:
+    mcp:
+      server:
+        name: shipping-mcp
+        version: 0.1.0
+        protocol: MODERN
+        instructions: >
+          Track shipments and reschedule deliveries
+          through the company's shipping system.
+server:
+  port: 8095
+shipping:
+  api:
+    # The existing REST API. With the "stub" profile, a stand-in
+    # runs inside this application.
+    base-url: ${SHIPPING_API_URL:http://localhost:8095}
+    key: ${SHIPPING_API_KEY:}
+    connect-timeout: 2s
+    read-timeout: 5s
