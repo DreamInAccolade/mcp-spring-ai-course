@@ -60,7 +60,12 @@ class MetaTraceparentFilter extends OncePerRequestFilter {
             HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         // This filter runs before authentication: never buffer more
-        // than the transport would accept anyway.
+        // than the transport would accept anyway. It bounds memory,
+        // not time: slow senders are the job of the proxy in front.
+        if (request.getContentLengthLong() > maxBody) {
+            response.setStatus(413);
+            return;
+        }
         byte[] body = request.getInputStream().readNBytes(maxBody + 1);
         if (body.length > maxBody) {
             response.setStatus(413);
