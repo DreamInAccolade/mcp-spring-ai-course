@@ -1,0 +1,291 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.3",
+ "title": "OpenTelemetry tracing through _meta traceparent",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 3",
+    "title": "Tracing with OpenTelemetry",
+    "subtitle": "Follow one request, end to end",
+    "hero": "sitemap",
+    "chips": [
+     "sitemap",
+     "route",
+     "search",
+     "server"
+    ]
+   },
+   "beats": [
+    "A user tells the agent, this was slow. Where did the time go? In the model? In the Copilot? In our MCP server? With distributed tracing, you follow one request across all of them. Let's connect SupportHub to it."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Setup",
+    "title": "The OpenTelemetry starter",
+    "file": "pom.xml and application.yaml  (excerpts)",
+    "code": "<dependency>\n  <groupId>org.springframework.boot</groupId>\n  <artifactId>spring-boot-starter-opentelemetry</artifactId>\n</dependency>\n\nmanagement:\n  tracing:\n    sampling:\n      probability: ${TRACE_SAMPLING:0.1}\n  opentelemetry:\n    tracing:\n      export:\n        otlp:\n          endpoint: ${OTLP_TRACES_URL:http://localhost:4318/v1/traces}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       4
+      ],
+      "note": "Tracing, exported with OTLP",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       7,
+       9
+      ],
+      "note": "Keep 10% of traces by default",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       10,
+       14
+      ],
+      "note": "Where the spans are sent",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "One dependency, and two settings.",
+    "The OpenTelemetry starter of Spring Boot. It creates spans for every HTTP request, and it exports them with O T L P, the standard protocol.",
+    "Sampling. By default here, we keep one trace out of ten. For the demo, I set it to one, to keep them all.",
+    "And the address of the collector. In production, that's your OpenTelemetry collector. For the demo, I run Jaeger in Docker. It accepts O T L P on port 4318, and shows traces on port 16686. If nothing listens at that address, the app still runs. It only logs export errors."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "For free",
+    "title": "What we get right away",
+    "bullets": [
+     "A span for each POST /mcp",
+     "Spans for the security filters",
+     "Our mcp.tool.call span, with tool and outcome",
+     "The trace ID in every log line"
+    ],
+    "icons": [
+     "server",
+     "shield",
+     "toolbox",
+     "file-code"
+    ],
+    "hero": "sitemap"
+   },
+   "beats": [
+    "With only that, we get a lot.",
+    "A span for each HTTP request on slash MCP.",
+    "Spans for the Spring Security filter chain.",
+    "And remember the observation from the last lecture. It becomes a span too, named MCP tool call, with the tool name and the outcome.",
+    "And one more gift. Spring Boot adds the trace ID to every log line. So from a slow trace, you find the logs. And from our audit line, you find the trace."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "The MCP way",
+    "title": "Trace context travels in _meta",
+    "file": "tools/call request  (excerpt)",
+    "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"get_ticket\",\n    \"arguments\": { \"id\": 1 },\n    \"_meta\": {\n      \"traceparent\":\n        \"00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01\"\n    }\n  }\n}",
+    "steps": [
+     {
+      "lines": [
+       6,
+       9
+      ],
+      "note": "Reserved by the MCP specification",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       8
+      ],
+      "note": "Version, trace ID, parent span ID, flags",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "But each service making its own traces isn't the goal. We want one trace, from the agent to our server. For that, the caller must pass its trace context. On the web, that's an HTTP header named trace parent, from the W3C standard.",
+    "But MCP isn't always HTTP. Think of STDIO. So in MCP, the trace context travels inside the message itself. The 2026 specification reserves three keys in underscore meta. Trace parent, trace state, and baggage. Same format as the headers.",
+    "The value has four parts. A version, the trace ID, the ID of the caller's span, and a flag that says, this trace is sampled."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The gap",
+    "title": "Nobody reads it yet",
+    "bullets": [
+     "Spring's tracing reads the HTTP header",
+     "MCP clients may send only _meta",
+     "The Java SDK 2.2 does not copy one to the other",
+     "Result: two traces instead of one"
+    ],
+    "icons": [
+     "server",
+     "comments",
+     "code",
+     "search"
+    ],
+    "hero": "search"
+   },
+   "beats": [
+    "And here's a gap I found while testing.",
+    "Spring's tracing looks for the HTTP header.",
+    "An MCP client that follows the specification may send only the underscore meta key.",
+    "And with Spring AI 2.1 and the Java S D K 2.2, nothing copies one to the other.",
+    "So the server starts a new trace, and the link to the caller is lost. This will probably be solved in a future release. Until then, we bridge it ourselves, with one small filter."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "code",
+    "kicker": "The bridge",
+    "title": "Copy _meta to the header",
+    "file": "MetaTraceparentFilter.java  (excerpt)",
+    "code": "@Component\n@Order(Ordered.HIGHEST_PRECEDENCE)\nclass MetaTraceparentFilter extends OncePerRequestFilter {\n\n    protected boolean shouldNotFilter(HttpServletRequest request) {\n        return !\"POST\".equals(request.getMethod())\n                || !\"/mcp\".equals(request.getRequestURI())\n                || request.getHeader(TRACEPARENT) != null;\n    }\n\n    protected void doFilterInternal(HttpServletRequest request,\n            HttpServletResponse response, FilterChain chain)\n            throws ServletException, IOException {\n        byte[] body = request.getInputStream().readNBytes(maxBody + 1);\n        if (body.length > maxBody) {\n            response.setStatus(413);\n            return;\n        }\n        chain.doFilter(new Replay(request, body, traceparentIn(body)),\n                response);\n    }",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "Before tracing starts",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       8
+      ],
+      "note": "Only MCP posts without the header",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       14,
+       18
+      ],
+      "note": "Never buffer more than the size limit",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       19,
+       20
+      ],
+      "note": "Replay the body, with the header",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Here's the filter. The full class is in the repository.",
+    "It runs first, with the highest precedence. It has to run before Spring creates the span for the request.",
+    "It only cares about POST requests on slash MCP that don't already have the header. If the caller sent the header, we do nothing.",
+    "Then it reads the body. And here, be careful. This filter runs before authentication, so anyone can reach it. It must never hold more in memory than the server accepts anyway. So it reads up to the maximum request size, a setting you'll see later in this section, and answers 413 if there's more.",
+    "Then it finds trace parent in params, underscore meta, and passes on a wrapped request. The wrapper does two things. It adds the header, and it lets the rest of the chain read the body again."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "path",
+    "kicker": "Live",
+    "title": "One trace in Jaeger",
+    "steps": [
+     [
+      "Send",
+      "curl with _meta.traceparent",
+      "terminal"
+     ],
+     [
+      "Log",
+      "The same trace ID in the audit line",
+      "file-code"
+     ],
+     [
+      "Jaeger",
+      "http post /mcp, then mcp.tool.call",
+      "sitemap"
+     ]
+    ],
+    "highlight": 2,
+    "note": "The server's spans joined the caller's trace"
+   },
+   "beats": [
+    "Let's try it.",
+    "I send a get ticket call with curl, with the trace parent from the slide.",
+    "In the server log, the audit line shows that same trace ID. Zero A F seven, and so on.",
+    "And in Jaeger, I search for that ID. One trace. The HTTP span, the security spans, and inside, MCP tool call, with tool, get ticket, and outcome, OK.",
+    "So our server's work is now part of the caller's trace. When the agent that calls you is traced too, you see the whole story on one screen."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "One request, one trace",
+    "bullets": [
+     "One starter, exported with OTLP",
+     "Tool calls are spans, logs carry the trace ID",
+     "MCP puts trace context in _meta",
+     "A small filter bridges it to Spring"
+    ],
+    "icons": [
+     "sitemap",
+     "toolbox",
+     "comments",
+     "code"
+    ],
+    "next": "Next: a Docker image with Buildpacks",
+    "hero": "sitemap",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So we have metrics, and we have traces. SupportHub is observable.",
+    "Time to package it. Next, we build a container image, without writing a Dockerfile."
+   ]
+  }
+ ]
+}

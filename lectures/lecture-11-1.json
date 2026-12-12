@@ -1,0 +1,238 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.1",
+ "title": "Choosing the protocol mode: MODERN, STATELESS, STREAMABLE",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 1",
+    "title": "Choosing the protocol mode",
+    "subtitle": "One property, four answers",
+    "hero": "route",
+    "chips": [
+     "route",
+     "server",
+     "cloud",
+     "plug"
+    ]
+   },
+   "beats": [
+    "Welcome to section eleven. SupportHub is secure, and it's tested. Now we take it to production. Metrics, tracing, a container image, Kubernetes, and limits. But first, one decision that shapes all the rest. Which protocol does your server speak?"
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "The switch",
+    "title": "One property",
+    "file": "application.yaml  (excerpt)",
+    "code": "spring:\n  ai:\n    mcp:\n      server:\n        # SSE | STREAMABLE | STATELESS | MODERN\n        protocol: MODERN\n        # and, separately, for local tools:\n        stdio: false",
+    "steps": [
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "Four values. The default is STREAMABLE",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       8
+      ],
+      "note": "STDIO is its own switch",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "In Spring AI, it's one property. Protocol.",
+    "It takes four values. S S E, streamable, stateless, and modern. If you don't set it, you get streamable. We used that default in section three, and we moved to modern in section seven.",
+    "STDIO is a separate switch, for servers that a desktop application starts as a local process. Here, we talk about servers on the network."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Four modes",
+    "title": "What each one means",
+    "cards": [
+     [
+      "SSE",
+      "The first HTTP transport. Two endpoints. Legacy",
+      "plug"
+     ],
+     [
+      "STREAMABLE",
+      "One endpoint, with a session per client",
+      "server"
+     ],
+     [
+      "STATELESS",
+      "One endpoint, no session, no callbacks",
+      "bolt"
+     ],
+     [
+      "MODERN",
+      "The 2026 protocol: stateless by design",
+      "rocket"
+     ]
+    ]
+   },
+   "beats": [
+    "So, four modes.",
+    "S S E is the first HTTP transport of MCP, with two endpoints. Keep it only for old clients. We come back to it in section twelve.",
+    "Streamable. One endpoint, and a session for each client. The client says hello with initialize, the server remembers it, and the server can send requests back on that session.",
+    "Stateless. The same transport, without the session. Every request stands alone. It's simple to scale, but the server can't call the client back. So no elicitation, no sampling, and no notifications.",
+    "And modern. The protocol revision of July 2026. No handshake and no session, like stateless. But it brings back the interactive features in a new way. Input required results, and one listen stream for notifications. You built both in section seven."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Scaling",
+    "title": "Why the session matters",
+    "bullets": [
+     "A session lives in one instance's memory",
+     "Two instances: you need sticky routing",
+     "A restart drops every session",
+     "No session: any instance can answer"
+    ],
+    "icons": [
+     "database",
+     "route",
+     "gears",
+     "cubes"
+    ],
+    "hero": "cubes"
+   },
+   "beats": [
+    "Why is this a production topic? Because of the session.",
+    "In streamable mode, the session lives in the memory of one instance.",
+    "So with two instances, the load balancer must send each client back to the same one. That's sticky routing.",
+    "And when you restart or deploy, every session on that instance is gone. Clients have to connect again.",
+    "Without a session, none of that exists. Any instance can answer any request. That's what makes a server easy to run on Kubernetes, and it's a big reason the modern protocol is stateless."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Clients",
+    "title": "Who can talk to it today?",
+    "bullets": [
+     "MODERN needs a client that speaks 2026-07-28",
+     "Our Java Copilot does",
+     "Many desktop apps and tools still speak the older protocol",
+     "MCP Inspector 2.18 could not connect to MODERN"
+    ],
+    "icons": [
+     "rocket",
+     "robot",
+     "display",
+     "search"
+    ],
+    "hero": "users"
+   },
+   "beats": [
+    "The other half of the decision is your clients.",
+    "A modern server only accepts clients that speak the 2026 revision.",
+    "Our Copilot does. We control it.",
+    "But many desktop applications and tools still speak the older revisions. And they update on their own schedule.",
+    "One example I tested. MCP Inspector, version 2.18, could not connect to our modern server. It's the reason section three used streamable. So check your real clients before you switch. Don't guess."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Decision",
+    "title": "A simple way to choose",
+    "cards": [
+     [
+      "Your own agents",
+      "MODERN. You control both sides",
+      "rocket"
+     ],
+     [
+      "Today's desktop clients",
+      "STREAMABLE. The widest support",
+      "display"
+     ],
+     [
+      "Simple tools, no callbacks",
+      "STATELESS. Easy to scale",
+      "bolt"
+     ],
+     [
+      "A local desktop tool",
+      "STDIO. No network at all",
+      "terminal"
+     ]
+    ]
+   },
+   "beats": [
+    "Here's how I choose.",
+    "If the clients are your own agents, like our Copilot, use modern. You control both sides, and you get stateless scaling with the full feature set.",
+    "If people connect with today's desktop clients, streamable is the safe choice. It has the widest support.",
+    "If you only offer simple tools, to those same clients, and you never need to ask the user anything, stateless works well. It's easy to scale.",
+    "And for a tool that runs on the user's machine, STDIO. No network, no ports. For SupportHub, the clients are our own agents. So we stay on modern for this whole section. And if you need to serve old and new clients at the same time, that's section twelve."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Choose on purpose",
+    "bullets": [
+     "protocol: one property, four values",
+     "Sessions make scaling harder",
+     "MODERN: stateless and interactive",
+     "Check what your clients speak"
+    ],
+    "icons": [
+     "gears",
+     "database",
+     "rocket",
+     "users"
+    ],
+    "next": "Next: metrics with Micrometer",
+    "hero": "route",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, the protocol mode is a choice about scaling, and about clients. Make it on purpose.",
+    "Now that we know what we run, let's see what it does. Next, metrics."
+   ]
+  }
+ ]
+}

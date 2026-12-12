@@ -1,0 +1,230 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.7",
+ "title": "Scaling stateless servers horizontally",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 7",
+    "title": "Scaling horizontally",
+    "subtitle": "Stateless, but check your own state",
+    "hero": "cubes",
+    "chips": [
+     "cubes",
+     "server",
+     "route",
+     "database"
+    ]
+   },
+   "beats": [
+    "We run two copies of SupportHub. The protocol is stateless, so it just works. Right? Almost. The protocol keeps no state. But our application might. In this lecture, we check what really happens with several instances, and we find the places where state hides."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The promise",
+    "title": "Any instance, any request",
+    "bullets": [
+     "No handshake, no session to remember",
+     "Each request carries what the server needs",
+     "A plain round-robin load balancer is enough",
+     "Add or remove instances at any time"
+    ],
+    "icons": [
+     "plug",
+     "comments",
+     "route",
+     "cubes"
+    ],
+    "hero": "cubes"
+   },
+   "beats": [
+    "First, the good news.",
+    "In the modern protocol, there's no handshake, and no session.",
+    "Every request carries what the server needs to answer. The protocol version, the client's capabilities, and the token.",
+    "So a plain load balancer is enough. Round robin, no sticky routing.",
+    "And you can add or remove instances at any time. That's what makes autoscaling and rolling deployments easy."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "path",
+    "kicker": "Tested",
+    "title": "A confirmation across two instances",
+    "steps": [
+     [
+      "Instance A",
+      "close_ticket returns input_required + requestState",
+      "server"
+     ],
+     [
+      "Instance B",
+      "Same secret: the retry is accepted, ticket closed",
+      "check"
+     ],
+     [
+      "Instance C",
+      "Another secret: Invalid or expired requestState",
+      "shield"
+     ]
+    ],
+    "highlight": 1,
+    "note": "Share request-state-secret between all instances"
+   },
+   "beats": [
+    "But what about close ticket? It needs two round trips. First the question, then the answer. Where's the state between the two? I tested it with three instances.",
+    "I call close ticket on instance A. It answers with input required, and a request state.",
+    "I send the retry, with the answer and that request state, to instance B. It works. The ticket is closed. B has never seen the first call. The state traveled with the client.",
+    "Then the same thing, with instance C, which has a different secret. C refuses. Invalid or expired request state.",
+    "So here's the rule. The request state is signed. Every instance must share the same request state secret. In Kubernetes, it comes from one secret, for all the pods. Without it, each instance invents its own key at startup. The log even warns you. And a confirmation fails every time the retry lands on another instance."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Hidden state",
+    "title": "Where our app still remembers",
+    "cards": [
+     [
+      "Rate limiter",
+      "Counters in memory: one limit per instance",
+      "gauge"
+     ],
+     [
+      "Incident mode",
+      "Tools added at runtime, on one instance",
+      "toolbox"
+     ],
+     [
+      "Listen streams",
+      "A client is connected to one instance",
+      "plug"
+     ],
+     [
+      "Database pool",
+      "Every instance opens its own connections",
+      "database"
+     ]
+    ]
+   },
+   "beats": [
+    "Now the less good news. Our own code has state in four places.",
+    "The rate limiter that we add in the next lecture. It counts in memory. With three instances, a caller can get up to three times the limit.",
+    "Incident mode, from section six. It adds a tool at runtime, in the memory of the instance that received the admin call. The others don't have it. So the same client sees a different tool list from one request to the next.",
+    "The listen stream. It's the one long connection in the modern protocol. A client is connected to one instance, and it only hears what that instance announces.",
+    "And the database pool. Each instance opens its own connections. By default, ten each."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Fixes",
+    "title": "Move the state out",
+    "bullets": [
+     "Rate limits: in the gateway, or a shared store",
+     "Feature switches: in the database or in configuration",
+     "Announce changes from every instance",
+     "Instances × pool size must fit the database"
+    ],
+    "icons": [
+     "gauge",
+     "database",
+     "comments",
+     "server"
+    ],
+    "hero": "gears"
+   },
+   "beats": [
+    "The fix is always the same idea. Move the state out of the instance.",
+    "Rate limits belong in the gateway in front of your servers, or in a shared store like Redis.",
+    "A switch like incident mode belongs in the database, or in configuration. Then every instance reads the same value.",
+    "When the tool list changes, every instance must announce it to its own listeners.",
+    "And do the math for the database. Instances, times pool size, must stay under what PostgreSQL accepts. Six instances with ten connections is already sixty. And PostgreSQL accepts one hundred by default."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Deploys",
+    "title": "Rolling updates without errors",
+    "bullets": [
+     "Readiness: no traffic before the app is ready",
+     "Graceful shutdown: running calls finish",
+     "Tested: an 8-second call survived the stop signal",
+     "Two rounds can land on two versions"
+    ],
+    "icons": [
+     "check",
+     "gears",
+     "gauge",
+     "layer-group"
+    ],
+    "hero": "rocket"
+   },
+   "beats": [
+    "Last point, deployments. With several stateless instances, you can update one at a time, with no downtime. Two things make it clean.",
+    "The readiness probe. The load balancer sends traffic only when the application says it's ready.",
+    "And graceful shutdown. Spring Boot stops accepting new requests, and lets the running ones finish. It waits up to thirty seconds by default.",
+    "I tested it. I started a tool call that takes eight seconds, and sent the stop signal two seconds later. The call finished normally, and then the server stopped.",
+    "One thing to keep in mind. During a rolling update, the first round of a confirmation can land on the old version, and the retry on the new one. So keep the meaning of your request state compatible from one release to the next."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Stateless for real",
+    "bullets": [
+     "Any instance can answer any request",
+     "One request-state-secret for all",
+     "Find the state in your own code",
+     "Readiness + graceful shutdown"
+    ],
+    "icons": [
+     "cubes",
+     "key",
+     "search",
+     "check"
+    ],
+    "next": "Next: timeouts, rate limits, payload limits",
+    "hero": "cubes",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So the protocol gives you stateless scaling. Your job is to keep your own code stateless too.",
+    "Next, we protect the server from callers that ask too much. Timeouts, rate limits, and payload limits."
+   ]
+  }
+ ]
+}

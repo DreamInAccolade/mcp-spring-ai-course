@@ -1,0 +1,286 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.6",
+ "title": "Deploy to Kubernetes",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 6",
+    "title": "Deploy to Kubernetes",
+    "subtitle": "Probes, secrets and two replicas",
+    "hero": "cloud",
+    "chips": [
+     "cloud",
+     "cubes",
+     "shield",
+     "gauge"
+    ]
+   },
+   "beats": [
+    "We have an image. Now let's describe how it runs in production. On Kubernetes, that's a few YAML files. I won't teach Kubernetes from zero here. I'll show you the parts that matter for an MCP server. They're in the K eight S folder of the project."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Deployment",
+    "title": "Two replicas, one image",
+    "file": "k8s/deployment.yaml  (excerpt)",
+    "code": "spec:\n  replicas: 2\n  # selector and labels: see the file\n  template:\n    spec:\n      terminationGracePeriodSeconds: 40\n      securityContext:\n        runAsNonRoot: true\n      containers:\n        - name: supporthub-mcp\n          image: ghcr.io/your-org/supporthub-mcp:0.1.0\n          ports:\n            - name: mcp\n              containerPort: 8080\n            - name: management\n              containerPort: 9090",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "Two instances from the start",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "Time for running calls to finish",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       7,
+       8
+      ],
+      "note": "Refuse to start as root",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       12,
+       16
+      ],
+      "note": "The two ports, by name",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "The main file is the deployment.",
+    "Two replicas. Our server is stateless, so two instances work with nothing special. And with two, you can update one while the other answers.",
+    "A termination grace period of forty seconds. When Kubernetes stops a pod, Spring Boot's graceful shutdown lets running calls finish, for up to thirty seconds by default. So we give it a little more than that.",
+    "Run as non root. Kubernetes refuses to start the container if it would run as root. Our Buildpacks image has a numeric, unprivileged user, so the check passes.",
+    "And the two ports, with names. MCP, and management."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Configuration",
+    "title": "Environment and secrets",
+    "file": "k8s/deployment.yaml  (excerpt)",
+    "code": "          env:\n            - name: SPRING_PROFILES_ACTIVE\n              value: oauth\n            - name: SPRING_DOCKER_COMPOSE_ENABLED\n              value: \"false\"\n            - name: SPRING_DATASOURCE_URL\n              value: jdbc:postgresql://postgres:5432/supporthub\n            - name: SPRING_DATASOURCE_USERNAME\n              value: supporthub\n            - name: SUPPORTHUB_ISSUER_URI\n              value: https://auth.example.com\n            - name: OTLP_TRACES_URL\n              value: http://otel-collector:4318/v1/traces\n          envFrom:\n            - secretRef:\n                name: supporthub-mcp",
+    "steps": [
+     {
+      "lines": [
+       2,
+       3
+      ],
+      "note": "OAuth in production",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       4,
+       13
+      ],
+      "note": "Plain settings, visible in Git",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       14,
+       16
+      ],
+      "note": "Secret values come from a Secret",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "Then the configuration. The same environment variables as in the Docker lecture.",
+    "The profile. In production, OAuth, from section nine.",
+    "The plain settings. The database address and user, the authorization server, the trace collector. They're not secret, so they can live in this file, in Git. One line switches Docker Compose support off. The image doesn't contain it anyway, so that's only a safety net. And one warning. With the OAuth profile, the server contacts the authorization server when it starts. If the pod can't reach it, the server won't start.",
+    "And the secret values. The database password, and the request state secret. They come from a Kubernetes secret, loaded as environment variables. Both pods get the same request state secret. You'll see in the next lecture why that matters. The repository only has an example, in a separate examples folder. Create the real secret from your vault or your pipeline."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Probes",
+    "title": "Is it alive? Is it ready?",
+    "file": "k8s/deployment.yaml  (excerpt)",
+    "code": "          startupProbe:\n            httpGet:\n              path: /actuator/health/liveness\n              port: management\n            periodSeconds: 3\n            failureThreshold: 20\n          livenessProbe:\n            httpGet:\n              path: /actuator/health/liveness\n              port: management\n            periodSeconds: 10\n          readinessProbe:\n            httpGet:\n              path: /actuator/health/readiness\n              port: management\n            periodSeconds: 5",
+    "steps": [
+     {
+      "lines": [
+       1,
+       6
+      ],
+      "note": "Up to a minute to start",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       7,
+       11
+      ],
+      "note": "Not alive: restart the container",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       12,
+       16
+      ],
+      "note": "Not ready: no traffic for now",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Now the probes. Remember the health probes from the metrics lecture. This is where they're used.",
+    "A startup probe. Twenty tries, three seconds apart. So it gives the application up to a minute to start, before the other probes count.",
+    "Liveness, checked every ten seconds. If it keeps failing, Kubernetes restarts the container.",
+    "And readiness. If it fails, the pod stays, but it gets no traffic. That's what happens during startup, and during shutdown. All three use the management port. So they don't need an MCP token, and they don't go through the rate limit. The trade-off is that they test the management port, not the MCP port itself."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Hardening",
+    "title": "Limits and a locked-down container",
+    "file": "k8s/deployment.yaml  (excerpt)",
+    "code": "          resources:\n            requests:\n              cpu: 250m\n              memory: 768Mi\n            limits:\n              memory: 1Gi\n          securityContext:\n            allowPrivilegeEscalation: false\n            readOnlyRootFilesystem: true\n            capabilities:\n              drop: [\"ALL\"]\n          volumeMounts:\n            - name: tmp\n              mountPath: /tmp",
+    "steps": [
+     {
+      "lines": [
+       5,
+       6
+      ],
+      "note": "The JVM sizes itself from this",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       11
+      ],
+      "note": "Nothing extra allowed",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       12,
+       14
+      ],
+      "note": "A writable /tmp only",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "And the last part of the container.",
+    "Resources. The memory limit is one gigabyte. Remember, the image computes the JVM settings from that limit. So this one number sizes the heap.",
+    "The security context. No privilege escalation, no Linux capabilities, and a read-only file system. Together with the non-root rule you saw at the top.",
+    "With a read-only file system, the application still needs a place for temporary files. So we mount an empty volume on slash T M P. I ran our image this way with Docker, read-only, with no capabilities, and a temporary folder. It works."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "path",
+    "kicker": "Deploy",
+    "title": "Apply and check",
+    "steps": [
+     [
+      "Apply",
+      "kubectl apply -f k8s/",
+      "terminal"
+     ],
+     [
+      "Watch",
+      "kubectl -n supporthub get pods: both READY 1/1",
+      "cubes"
+     ],
+     [
+      "Reach",
+      "The Service on port 80 sends to the mcp port",
+      "route"
+     ]
+    ],
+    "highlight": 1,
+    "note": "In front: your gateway or Ingress, with TLS"
+   },
+   "beats": [
+    "To deploy, three steps.",
+    "K U B E control apply, on the folder. It creates the namespace first, then the deployment, a service, and an autoscaler. The secret isn't in there. You create it your own way, in that namespace. The pods wait for it. Once it exists, Kubernetes tries again, and they start.",
+    "Then we watch the pods. Each one shows ready, one of one, when its readiness probe passes.",
+    "The service gives the pods one stable address inside the cluster, and spreads requests between them.",
+    "In front of it, you put your gateway or your ingress, with TLS. That part depends on your platform. And the autoscaler file adds pods when the CPU is busy, from two up to six. It needs the metrics server in your cluster."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Running on Kubernetes",
+    "bullets": [
+     "Two replicas, stateless",
+     "Config in env, secrets in a Secret",
+     "Three probes on the management port",
+     "Memory limit, read-only, non-root"
+    ],
+    "icons": [
+     "cubes",
+     "key",
+     "gauge",
+     "shield"
+    ],
+    "next": "Next: scaling stateless servers",
+    "hero": "cloud",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So a handful of YAML, and SupportHub runs on Kubernetes, with health checks and safe defaults.",
+    "We wrote, replicas, two, as if it were nothing. Is it really that simple? Next, we look closely at scaling."
+   ]
+  }
+ ]
+}

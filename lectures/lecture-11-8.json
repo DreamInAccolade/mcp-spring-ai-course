@@ -1,0 +1,280 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.8",
+ "title": "Timeouts, rate limits, payload limits",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 8",
+    "title": "Timeouts, rate limits, payload limits",
+    "subtitle": "An agent can call you in a loop",
+    "hero": "shield",
+    "chips": [
+     "shield",
+     "gauge",
+     "bolt",
+     "server"
+    ]
+   },
+   "beats": [
+    "A human clicks a button once. An agent can call your tool two hundred times in a minute, because of a bug in a prompt. And it can send you a very large request. In production, the server has to defend itself. Three limits, all tested."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Payload",
+    "title": "Limit the request size",
+    "file": "application.yaml  (excerpt)",
+    "code": "spring:\n  ai:\n    mcp:\n      server:\n        protocol: MODERN\n        modern:\n          max-request-size: 1MB\nserver:\n  shutdown: graceful\n  tomcat:\n    connection-timeout: 5s",
+    "steps": [
+     {
+      "lines": [
+       7,
+       7
+      ],
+      "note": "Default: 16MB. Tested: 2MB gets HTTP 413",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       9
+      ],
+      "note": "Running calls finish on shutdown",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       11,
+       11
+      ],
+      "note": "Don't wait long for slow senders",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "First, payload size.",
+    "The modern transport has a maximum request size. The default is sixteen megabytes. Our tools take a few short strings, so I set it to one megabyte. I tested it. A request of two megabytes is refused with HTTP 413, before any of our code runs.",
+    "Graceful shutdown, from the last lecture.",
+    "And a short connection timeout on Tomcat. A client that opens a connection and sends nothing is dropped after five seconds."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Results",
+    "title": "Limit what you return, too",
+    "bullets": [
+     "A big answer fills the model's context",
+     "search_tickets: a limit, 10 by default",
+     "Cap it: ours clamps to 50",
+     "Big data: resources, one per item"
+    ],
+    "icons": [
+     "brain",
+     "search",
+     "list-check",
+     "database"
+    ],
+    "hero": "brain"
+   },
+   "beats": [
+    "The other direction matters just as much.",
+    "Everything a tool returns goes into the model's context. A huge answer costs money, and makes the model worse.",
+    "That's why search tickets has a limit. Ten by default.",
+    "And we cap it. Remember Math dot clamp in the service, from section four? If the model asks for a million, it gets fifty. Do the same in every tool that returns a list.",
+    "And big data, like reports, belongs in resources. Summaries, and one resource per item. We did that in section six."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Rate limit",
+    "title": "One counter per caller",
+    "file": "RateLimitFilter.java  (excerpt)",
+    "code": "long now = clock.millis();\nlong minute = now / 60_000;\nWindow window = windows.merge(caller(request),\n        new Window(minute, 1),\n        (old, fresh) -> old.minute() == minute\n                ? new Window(minute, old.count() + 1) : fresh);\n\nif (window.count() > limit) {\n    long retryAfter = 60 - (now / 1000) % 60;\n    response.setStatus(429);\n    response.setHeader(\"Retry-After\",\n            String.valueOf(retryAfter));\n    response.getWriter().write(\"Rate limit exceeded\");\n    return;\n}\nchain.doFilter(request, response);",
+    "steps": [
+     {
+      "lines": [
+       3,
+       6
+      ],
+      "note": "Count per caller, per minute",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       14
+      ],
+      "note": "Over the limit: 429 and Retry-After",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       16,
+       16
+      ],
+      "note": "Otherwise, carry on",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Second, a rate limit. Here's a simple one, as a servlet filter, placed after Spring Security. So it knows who's calling.",
+    "For each caller, we keep a counter for the current minute. The caller is the name from the API key or the token. For anonymous requests, it's the IP address.",
+    "Over the limit, we answer 429, too many requests, with a retry after header that says in how many seconds the minute ends.",
+    "The limit is a property. One hundred and twenty per minute by default. I tested it with a limit of five. Five calls pass, the sixth gets 429. And remember the last lecture. This counter is in memory. It's fine for one instance, and a good safety net. With several instances, the real limit belongs in your gateway."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Timeouts",
+    "title": "A surprise I measured",
+    "bullets": [
+     "server request-timeout: 20s by default",
+     "It does not stop a slow tool",
+     "Tested: a 25-second tool still answered",
+     "It only bounds what the server asks the client"
+    ],
+    "icons": [
+     "gauge",
+     "toolbox",
+     "search",
+     "comments"
+    ],
+    "hero": "search"
+   },
+   "beats": [
+    "Third, timeouts. And here I have a surprise for you.",
+    "The MCP server has a property named request timeout. Twenty seconds by default.",
+    "You'd think it stops a tool that runs too long. It doesn't.",
+    "I measured it. A test tool that sleeps for twenty-five seconds still returned its result. And with the timeout set to three seconds, a six-second tool also finished.",
+    "That property is about requests that the server sends to the client, in the older protocol modes. In modern mode, Spring AI doesn't even read it. I checked the source. It's not a limit on your tools. So we have to put the limits somewhere else."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Real timeouts",
+    "title": "Put them where the waiting is",
+    "cards": [
+     [
+      "Database",
+      "A query timeout on slow statements",
+      "database"
+     ],
+     [
+      "HTTP calls",
+      "Connect and read timeouts on every client",
+      "cloud"
+     ],
+     [
+      "The MCP client",
+      "Spring AI client: 20s per exchange",
+      "robot"
+     ],
+     [
+      "Long work",
+      "Return fast, let the client ask later",
+      "gears"
+     ]
+    ]
+   },
+   "beats": [
+    "A tool is slow because it waits for something. Put the timeout there.",
+    "On the database. Set a query timeout, so a bad search can't hold a connection for minutes.",
+    "On every HTTP client your tools use. Always a connect timeout and a read timeout.",
+    "Then there's the other side. The client decides how long it waits for you. In the Spring AI client, it's twenty seconds for each exchange by default. I measured that too. My twenty-five second tool got a timeout error on the client, after twenty seconds.",
+    "And progress doesn't save you. A tool that reported progress every second got the same timeout. Progress informs the user. It doesn't extend the timer. So for really long work, don't make one long call. Start the job, return right away, and give the client a second tool to ask for the result."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Both sides",
+    "title": "The agent has limits too",
+    "bullets": [
+     "Section 8: a cap on tool calls per turn",
+     "Confirmation before sensitive tools",
+     "Server limits protect you from every client",
+     "Client limits protect the user's budget"
+    ],
+    "icons": [
+     "robot",
+     "user-check",
+     "shield",
+     "gauge"
+    ],
+    "hero": "shield"
+   },
+   "beats": [
+    "And don't forget what we did on the other side.",
+    "In section eight, we gave the Copilot a maximum number of tool calls per turn.",
+    "And a confirmation before sensitive tools.",
+    "Server limits protect you from every client, including the ones you didn't write.",
+    "Client limits protect the user's budget. You want both."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "A server that defends itself",
+    "bullets": [
+     "max-request-size: 413 for big bodies",
+     "429 + Retry-After per caller",
+     "request-timeout doesn't stop tools",
+     "Time out the database and HTTP calls"
+    ],
+    "icons": [
+     "shield",
+     "gauge",
+     "search",
+     "database"
+    ],
+    "next": "Next: publish to the MCP Registry",
+    "hero": "shield",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So our server now refuses what's too big, and what's too frequent. And we know where timeouts really belong.",
+    "One lecture left in this section. How do people find a server? Next, the MCP Registry."
+   ]
+  }
+ ]
+}

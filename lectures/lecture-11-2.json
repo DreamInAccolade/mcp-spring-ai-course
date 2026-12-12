@@ -1,0 +1,281 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.2",
+ "title": "Metrics with Micrometer",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 2",
+    "title": "Metrics with Micrometer",
+    "subtitle": "Know what your tools are doing",
+    "hero": "gauge",
+    "chips": [
+     "gauge",
+     "toolbox",
+     "server",
+     "search"
+    ]
+   },
+   "beats": [
+    "Your server is live, and an agent is calling it all day. Which tool is called the most? Which one is slow? Which one fails? Right now, we can't answer. Let's fix that, with Spring Boot Actuator and Micrometer."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Setup",
+    "title": "Actuator and Prometheus",
+    "file": "pom.xml  (excerpt)",
+    "code": "<dependency>\n  <groupId>org.springframework.boot</groupId>\n  <artifactId>spring-boot-starter-actuator</artifactId>\n</dependency>\n<dependency>\n  <groupId>io.micrometer</groupId>\n  <artifactId>micrometer-registry-prometheus</artifactId>\n  <scope>runtime</scope>\n</dependency>",
+    "steps": [
+     {
+      "lines": [
+       1,
+       4
+      ],
+      "note": "Health and metrics endpoints",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       9
+      ],
+      "note": "The Prometheus text format",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Two dependencies.",
+    "The actuator starter. It adds the health endpoint and the metrics machinery.",
+    "And the Prometheus registry. It publishes the metrics in the text format that Prometheus reads. If you use another monitoring system, you pick another registry. The code we write stays the same."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Expose",
+    "title": "A separate management port",
+    "file": "application.yaml  (excerpt)",
+    "code": "management:\n  server:\n    port: 9090\n  endpoints:\n    web:\n      exposure:\n        include: health,prometheus\n  endpoint:\n    health:\n      probes:\n        enabled: true",
+    "steps": [
+     {
+      "lines": [
+       2,
+       3
+      ],
+      "note": "Not on the public port",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       7,
+       7
+      ],
+      "note": "Only what we need",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       9,
+       11
+      ],
+      "note": "Liveness and readiness. On by default in Boot 4",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Now the configuration.",
+    "We move the management endpoints to their own port, 9090. Port 8080 is the public one, for MCP clients. Port 9090 stays inside the cluster, for Prometheus and for Kubernetes.",
+    "We expose two endpoints only. Health, and Prometheus.",
+    "And the health probes. A liveness and a readiness endpoint. Spring Boot 4 turns them on by default. I keep the line, so nobody has to guess. We'll use them in the Kubernetes lecture. One more detail. In our security configuration, I added one line that permits the actuator endpoints. They're on the internal port, and Prometheus doesn't have an API key."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The problem",
+    "title": "HTTP metrics aren't enough",
+    "bullets": [
+     "Spring Boot already times every HTTP request",
+     "But every MCP call is POST /mcp",
+     "A tool error is still HTTP 200",
+     "We need metrics per tool"
+    ],
+    "icons": [
+     "gauge",
+     "server",
+     "comments",
+     "toolbox"
+    ],
+    "hero": "search"
+   },
+   "beats": [
+    "Out of the box, Spring Boot already gives us a metric for HTTP requests. Count and duration, by path and by status.",
+    "It's useful, but look at it from MCP's point of view.",
+    "Every call is a POST to slash MCP. Search tickets and close ticket look exactly the same.",
+    "And a tool error is still an HTTP 200. So the error rate looks perfect while the tools are failing.",
+    "In Spring AI 2.1, I found no built-in metric per tool. So we add our own. And we already have the perfect place."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Per tool",
+    "title": "One observation per tool call",
+    "file": "ToolAuditAspect.java  (excerpt)",
+    "code": "Observation observation = Observation\n        .createNotStarted(\"mcp.tool.call\", observations)\n        .lowCardinalityKeyValue(\"tool\", tool)\n        .start();\nString outcome = \"ok\";\ntry (Observation.Scope scope = observation.openScope()) {\n    return call.proceed();\n}\ncatch (AccessDeniedException e) {\n    outcome = \"denied\";\n    throw e;\n}\ncatch (Throwable e) {\n    outcome = \"error\";\n    observation.error(e);\n    throw e;\n}\nfinally {\n    // the audit log line from section 9 stays here\n    observation.lowCardinalityKeyValue(\"outcome\", outcome);\n    observation.stop();\n}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       4
+      ],
+      "note": "A named observation, tagged with the tool",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       8
+      ],
+      "note": "The tool runs inside it",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       20,
+       21
+      ],
+      "note": "ok, denied or error",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "The audit aspect from section nine. It already wraps every tool call. We inject Micrometer's observation registry, and add a few lines.",
+    "We create an observation, named MCP tool call, with one tag. The tool name.",
+    "The tool runs inside it.",
+    "And at the end, we add the outcome. OK, denied, or error. Then we stop it. For the metric, the outcome is just the word error, and Micrometer adds the exception name in its own tag. The audit line keeps the exception name, like in section nine. An observation is more than a timer. From this one piece of code, Micrometer produces a metric now, and a trace span in the next lecture."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "code",
+    "kicker": "Result",
+    "title": "What Prometheus reads",
+    "file": "GET :9090/actuator/prometheus  (excerpt)",
+    "code": "mcp_tool_call_seconds_count{error=\"none\",\n    outcome=\"ok\",tool=\"get_ticket\"} 42\nmcp_tool_call_seconds_sum{error=\"none\",\n    outcome=\"ok\",tool=\"get_ticket\"} 0.31\nmcp_tool_call_seconds_count{error=\"none\",\n    outcome=\"denied\",tool=\"close_ticket\"} 3",
+    "steps": [
+     {
+      "lines": [
+       1,
+       4
+      ],
+      "note": "Calls and total time, per tool",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       6
+      ],
+      "note": "Denied calls stand out",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Here's what the Prometheus endpoint returns. I've wrapped the lines so they fit on the slide, and the numbers are examples.",
+    "For each tool and each outcome, a count, and the total time in seconds. From these two, your dashboard draws calls per minute and average duration, per tool.",
+    "And look at the last line. Three denied calls on close ticket. Somebody is trying something they're not allowed to do. That's a good alert."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Careful",
+    "title": "Keep tags small",
+    "bullets": [
+     "Tags: tool and outcome. A short, fixed list",
+     "Never a ticket ID, a user or a query",
+     "Each tag value creates a new time series",
+     "Details belong in logs and traces"
+    ],
+    "icons": [
+     "list-check",
+     "shield",
+     "database",
+     "file-code"
+    ],
+    "hero": "lightbulb"
+   },
+   "beats": [
+    "One rule that saves you from a big bill.",
+    "Our tags are the tool name and the outcome. A short list of values that we control.",
+    "Never put a ticket ID, a user name, or a search query in a tag.",
+    "Every new value creates a new time series in your monitoring system. Thousands of tickets would mean thousands of series.",
+    "Details like that go in the audit log, and in traces. And that's where we go next."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Now we can see",
+    "bullets": [
+     "Actuator + a Prometheus registry",
+     "Management on its own port",
+     "One observation per tool call",
+     "Low-cardinality tags only"
+    ],
+    "icons": [
+     "gauge",
+     "server",
+     "toolbox",
+     "list-check"
+    ],
+    "next": "Next: tracing with OpenTelemetry",
+    "hero": "gauge",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So now we can see every tool. How often, how long, and how it ended.",
+    "Metrics tell you that something is slow. To find out why, you follow one request through the system. Next, tracing."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,285 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.5",
+ "title": "GraalVM native image",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 5",
+    "title": "GraalVM native image",
+    "subtitle": "Start in under a second",
+    "hero": "bolt",
+    "chips": [
+     "bolt",
+     "gauge",
+     "cubes",
+     "search"
+    ]
+   },
+   "beats": [
+    "Our container needs eight to ten seconds to start. With a GraalVM native image, the same server starts in under a second, and uses about a third of the memory. But it's not free. I built it for real, and it took me several attempts. I'll show you each thing that broke, because they'll break for you too."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The idea",
+    "title": "Compile ahead of time",
+    "bullets": [
+     "The whole app becomes one native executable",
+     "No JVM at runtime, no warm-up",
+     "The compiler keeps only the code it can see",
+     "Reflection must be declared at build time"
+    ],
+    "icons": [
+     "bolt",
+     "rocket",
+     "search",
+     "file-code"
+    ],
+    "hero": "bolt"
+   },
+   "beats": [
+    "First, the idea.",
+    "GraalVM compiles the application, with its libraries, into one native executable.",
+    "At runtime, there's no JVM to start, and no warm-up.",
+    "To do that, the compiler analyzes the code, and keeps only what it can see being used.",
+    "And that's the catch. Anything found by reflection at runtime, like a class loaded by name, or a record turned into JSON, is invisible to it. It has to be declared at build time. Spring does most of it for us. Not all of it."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Build setup",
+    "title": "What I added to the pom",
+    "file": "pom.xml  (condensed excerpt)",
+    "code": "<plugin>\n  <groupId>org.graalvm.buildtools</groupId>\n  <artifactId>native-maven-plugin</artifactId>\n</plugin>\n<plugin>\n  <groupId>org.hibernate.orm</groupId>\n  <artifactId>hibernate-maven-plugin</artifactId>\n  <version>${hibernate.version}</version>\n  <!-- execution: goal enhance, lazy initialization -->\n</plugin>\n\n<!-- native profile, spring-boot-maven-plugin -->\n<!--   image > env: -->\n<BP_JVM_VERSION>25</BP_JVM_VERSION>\n<!--   execution process-aot > configuration: -->\n<profiles>${aot.profiles}</profiles>",
+    "steps": [
+     {
+      "lines": [
+       1,
+       4
+      ],
+      "note": "Adds ready-made hints for libraries",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       10
+      ],
+      "note": "Entities are prepared at build time",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       13,
+       14
+      ],
+      "note": "Spring Boot 4 needs GraalVM 25",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       15,
+       16
+      ],
+      "note": "Spring profiles for the build: next slides",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Here's what I had to add to the build. This slide is a short version. The full one is in the repository.",
+    "The GraalVM plugin. Without it, the build worked, but the server crashed at startup, inside Flyway. This plugin pulls ready-made hints for many libraries, Flyway included.",
+    "The Hibernate plugin. Second crash. Hibernate creates proxy classes at runtime for lazy loading, and a native image can't create classes. This plugin prepares the entities at build time.",
+    "Then one setting for Buildpacks. Spring Boot 4 needs GraalVM 25 for native images, and Buildpacks pick the GraalVM that matches your Java version. If your project stays on Java 21, the build stops with a clear message. This line asks for version 25, whatever your project uses.",
+    "And the last line gives Spring profiles to the build. Keep it in mind. You'll see why in two slides."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Hints",
+    "title": "Tell the compiler about our records",
+    "file": "NativeImageConfig.java",
+    "code": "@Configuration(proxyBeanMethods = false)\n@RegisterReflectionForBinding(\n        classes = {\n                TicketDetails.class, TicketDetails.Comment.class,\n                TicketSummary.class, NewTicket.class,\n                CustomerView.class, BulkTools.BulkResult.class },\n        // The signed requestState of close_ticket: found by\n        // testing the native image, with MCP Java SDK 2.2.0.\n        classNames = \"io.modelcontextprotocol.modern.server\"\n                + \".HmacRequestStateCodec$Payload\")\nclass NativeImageConfig {\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       6
+      ],
+      "note": "Everything our tools return or receive",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       10
+      ],
+      "note": "One class inside the SDK",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Third problem, and this one is about MCP. The server started, the tool ran, and the client got, internal error. Our tools return records. Jackson turns them into JSON by reflection. And nobody had told the compiler.",
+    "The fix is one annotation. Register reflection for binding, with the records that our tools return or receive.",
+    "And one more, found the same way. Close ticket failed, because of a small class inside the MCP S D K that holds the request state. In version 2.2, it has no hint, so I register it by name. The lesson is simple. With a native image, call every tool once before you trust it."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Profiles",
+    "title": "Chosen at build time",
+    "file": "Terminal",
+    "code": "./mvnw -Pnative spring-boot:build-image -DskipTests \\\n  -Daot.profiles=apikey \\\n  -Dspring-boot.build-image.imageName=supporthub-mcp:0.1.0-native",
+    "steps": [
+     {
+      "lines": [
+       1,
+       1
+      ],
+      "note": "The native profile of Spring Boot",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "Beans for this profile are baked in",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "And the last surprise. It's the most dangerous one.",
+    "We build with the native profile. Same build image goal as before.",
+    "Before compiling, Spring prepares the application context at build time. Which beans exist is decided there. So is our security configuration, which depends on the profile. In my first working image, I started the container with the API key profile, and the server accepted calls with no key at all. It had been built with no profile, so it had the open configuration inside. So the profile must be given at build time. This property feeds the profiles line you saw in the pom. In the repository, its default is OAuth. And always test the locked door on the final image."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Result",
+    "title": "Measured on my machine",
+    "cards": [
+     [
+      "Startup",
+      "Under 1 s, against 8 to 10 s",
+      "rocket"
+     ],
+     [
+      "Memory",
+      "About 125 MB, against about 400 MB",
+      "gauge"
+     ],
+     [
+      "Build",
+      "5 to 6 minutes, and up to 10 GB of RAM",
+      "gears"
+     ],
+     [
+      "Behavior",
+      "Same tools, same security, same metrics",
+      "check"
+     ]
+    ]
+   },
+   "beats": [
+    "So, was it worth it? Here's what I measured.",
+    "Startup. Between half a second and one second, against eight to ten seconds for the JVM image.",
+    "Memory. About one hundred and twenty-five megabytes after the first calls, against about four hundred for the JVM image, with the same one gigabyte limit.",
+    "The price. Each build takes five to six minutes, against twenty seconds for the normal image. And the compiler used up to ten gigabytes of memory on my machine. It takes what the machine gives it, so plan for several gigabytes.",
+    "And the behavior is the same. Tools, resources, prompts, the API key, metrics, and health all work."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Decide",
+    "title": "When is native worth it?",
+    "bullets": [
+     "Yes: scale to zero, bursts, many small instances",
+     "Maybe not: one server that runs all day",
+     "The JVM is often faster at peak, after warm-up",
+     "Keep the JVM image as your reference"
+    ],
+    "icons": [
+     "rocket",
+     "server",
+     "gauge",
+     "layer-group"
+    ],
+    "hero": "lightbulb"
+   },
+   "beats": [
+    "So when do you use it?",
+    "When startup time and memory are money. Platforms that scale to zero, traffic that comes in bursts, or many small instances.",
+    "For one server that runs all day, the gain is small.",
+    "And at peak load, a warm JVM is often faster, because it optimizes the code while it runs.",
+    "My advice. Keep the JVM image as your reference. Add the native one when you have a real reason, and run your tests against it."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Fast start, more care",
+    "bullets": [
+     "-Pnative spring-boot:build-image",
+     "Plugins for library hints and Hibernate",
+     "Register the records your tools return",
+     "Profiles are fixed at build time"
+    ],
+    "icons": [
+     "bolt",
+     "gears",
+     "file-code",
+     "shield"
+    ],
+    "next": "Next: deploy to Kubernetes",
+    "hero": "bolt",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So a native image gives you a server that starts in the blink of an eye, if you take care of the hints.",
+    "We have our images. Let's run them where production runs. Next, Kubernetes."
+   ]
+  }
+ ]
+}

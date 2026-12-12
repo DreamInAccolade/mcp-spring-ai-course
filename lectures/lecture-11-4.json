@@ -1,0 +1,249 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.4",
+ "title": "Docker image with Buildpacks",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 4",
+    "title": "Docker image with Buildpacks",
+    "subtitle": "No Dockerfile to write",
+    "hero": "cubes",
+    "chips": [
+     "cubes",
+     "terminal",
+     "layer-group",
+     "shield"
+    ]
+   },
+   "beats": [
+    "To run SupportHub anywhere, we need a container image. You could write a Dockerfile. Pick a base image, copy the jar, set a user, tune the memory. Or you let Spring Boot do it, with one command. Let's build the image with Buildpacks."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Build",
+    "title": "One command",
+    "file": "Terminal",
+    "code": "./mvnw spring-boot:build-image -DskipTests \\\n  -Dspring-boot.build-image.imageName=supporthub-mcp:0.1.0",
+    "steps": [
+     {
+      "lines": [
+       1,
+       1
+      ],
+      "note": "A goal of the Spring Boot plugin",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "Name and tag of the image",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Here's the command.",
+    "Build image is a goal of the Spring Boot Maven plugin. We already have that plugin, so there's nothing to add. You only need Docker running.",
+    "And I give the image a name and a tag. Without that, it uses the artifact name and the project version."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "What happens",
+    "title": "Buildpacks do the work",
+    "bullets": [
+     "It packages the jar, then starts a builder container",
+     "Buildpacks detect a Spring Boot app and its Java version",
+     "They add a JRE, and split the app into layers",
+     "No Dockerfile to maintain or patch"
+    ],
+    "icons": [
+     "terminal",
+     "search",
+     "layer-group",
+     "check"
+    ],
+    "hero": "layer-group"
+   },
+   "beats": [
+    "What happens behind that command?",
+    "Maven packages the jar, then starts a builder container. The first time, Docker downloads that builder, so be patient.",
+    "Inside, a set of buildpacks look at the application. They see a Spring Boot jar, and the Java version it was built for.",
+    "They add a matching Java runtime, and they split the application into layers. Dependencies in one, our classes in another. So when you change one line of code, only a small layer is rebuilt and pushed.",
+    "And you have no Dockerfile to maintain. When there's a security fix in the base image or the JRE, you rebuild, and you get it."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Good defaults",
+    "title": "What the image gives you",
+    "cards": [
+     [
+      "Not root",
+      "The app runs as an unprivileged user",
+      "shield"
+     ],
+     [
+      "Tiny base",
+      "No shell and no package manager inside",
+      "cubes"
+     ],
+     [
+      "Memory aware",
+      "JVM flags computed from the container limit",
+      "gauge"
+     ],
+     [
+      "SBOM",
+      "A bill of materials is generated",
+      "list-check"
+     ]
+    ]
+   },
+   "beats": [
+    "And the image has good defaults. I checked each of them on the one I built.",
+    "It doesn't run as root. The process has an unprivileged user ID.",
+    "The base image is tiny. There's no shell inside, and no package manager. Less to attack, and less to patch.",
+    "At startup, a small helper reads the memory limit of the container, and computes the JVM settings. With a limit of one gigabyte, it gave our server a heap of about 390 megabytes, and reserved the rest for threads, class metadata, and the code cache.",
+    "And the build produces a software bill of materials. The list of everything that's inside."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Run",
+    "title": "Configuration comes from outside",
+    "file": "Terminal",
+    "code": "docker run --rm -p 8080:8080 -p 9090:9090 -m 1g \\\n  -e SPRING_PROFILES_ACTIVE=apikey \\\n  -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/supporthub \\\n  -e SPRING_DATASOURCE_USERNAME=supporthub \\\n  -e SPRING_DATASOURCE_PASSWORD=... \\\n  -e SUPPORTHUB_API_KEY_ID=copilot \\\n  -e SUPPORTHUB_API_KEY_SECRET=... \\\n  -e MCP_STATE_SECRET=... \\\n  supporthub-mcp:0.1.0",
+    "steps": [
+     {
+      "lines": [
+       1,
+       1
+      ],
+      "note": "MCP port, management port, memory limit",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       2,
+       5
+      ],
+      "note": "Profile and database",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       8
+      ],
+      "note": "Secrets: never inside the image",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "Now we run it.",
+    "Two ports. 8080 for MCP, 9090 for health and metrics. And a memory limit of one gigabyte.",
+    "The profile, and the database. Spring Boot reads these environment variables in place of the properties. In development, Docker Compose started PostgreSQL for us. In the image, there's no compose file, so we say where the database is. Here, D B stands for the host name of your own PostgreSQL.",
+    "And the secrets. The API key, and the request state secret from section seven. They come from outside, every time. Never bake a secret into an image. Anyone who can pull the image can read it."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "path",
+    "kicker": "Check",
+    "title": "The same server, in a container",
+    "steps": [
+     [
+      "Start",
+      "Started SupportHubApplication in 8 to 10 seconds",
+      "rocket"
+     ],
+     [
+      "Call",
+      "get_ticket with the API key: HTTP 200",
+      "check"
+     ],
+     [
+      "Health",
+      ":9090/actuator/health/liveness is UP",
+      "gauge"
+     ]
+    ],
+    "highlight": 2,
+    "note": "Stop it: running calls get time to finish"
+   },
+   "beats": [
+    "Let's check it.",
+    "The container starts. The log shows the computed memory settings, then, started SupportHub application, after eight to ten seconds on my machine.",
+    "I call get ticket with the API key, exactly like before. It answers.",
+    "And on port 9090, the liveness endpoint says up.",
+    "When I stop the container, Docker sends a stop signal, and Spring Boot shuts down gracefully. Running tool calls get time to finish. One detail. Docker stop waits ten seconds by default, then it forces the stop. It's the same server. Only the packaging changed."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "An image without a Dockerfile",
+    "bullets": [
+     "spring-boot:build-image",
+     "Layers, non-root user, tiny base",
+     "Memory settings follow the limit",
+     "Secrets and config from outside"
+    ],
+    "icons": [
+     "terminal",
+     "layer-group",
+     "gauge",
+     "key"
+    ],
+    "next": "Next: a GraalVM native image",
+    "hero": "cubes",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So one command gives us a solid image, with good security defaults.",
+    "It needs eight to ten seconds to start. Can we do better? Next, we compile SupportHub to a native executable."
+   ]
+  }
+ ]
+}

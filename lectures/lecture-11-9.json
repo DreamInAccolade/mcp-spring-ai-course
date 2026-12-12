@@ -1,0 +1,277 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "11.9",
+ "title": "Publish to the MCP Registry",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 11  ·  Lecture 9",
+    "title": "Publish to the MCP Registry",
+    "subtitle": "Help people find your server",
+    "hero": "search",
+    "chips": [
+     "search",
+     "cloud",
+     "file-code",
+     "users"
+    ]
+   },
+   "beats": [
+    "You've built a great MCP server. How does anyone find it? For packages, we have Maven Central and npm. For MCP servers, there's now an official registry. Let's see what it is, what it isn't, and how a Java server gets listed."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "What it is",
+    "title": "A catalog of metadata",
+    "bullets": [
+     "The official list of public MCP servers",
+     "It stores metadata, not your code or image",
+     "Marketplaces read it, client apps read those",
+     "Still in preview in December 2026"
+    ],
+    "icons": [
+     "search",
+     "file-code",
+     "users",
+     "lightbulb"
+    ],
+    "hero": "search"
+   },
+   "beats": [
+    "First, what it is.",
+    "The MCP Registry is the official, central list of public MCP servers. It's run by the MCP project, with the backing of several large companies.",
+    "It stores metadata only. A name, a description, and where to get the server. Your code or your image stays where it is.",
+    "It's made to be read by marketplaces and catalogs. Client applications then read those.",
+    "And as I record this, in December 2026, it's still marked as a preview. So expect changes."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Public only",
+    "title": "Should SupportHub be there?",
+    "bullets": [
+     "The registry is for publicly reachable servers",
+     "An internal help desk server doesn't qualify",
+     "Companies can run a private registry with the same API",
+     "Publish what outside users should install"
+    ],
+    "icons": [
+     "cloud",
+     "shield",
+     "building",
+     "rocket"
+    ],
+    "hero": "building"
+   },
+   "beats": [
+    "Before we go on, an honest question. Should SupportHub be in it?",
+    "The registry is for servers that anyone can reach, or install from a public package.",
+    "Our help desk server is internal. It doesn't qualify, and we don't want it there.",
+    "For internal servers, a company can run its own private registry. The official one publishes an OpenAPI description, so private registries can offer the same interface.",
+    "So think of this lecture as what you do the day you ship a server for people outside your company. A public API of your product, for example."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "server.json",
+    "title": "Describe a remote server",
+    "file": "server.json  (schema URL shortened)",
+    "code": "{\n  \"$schema\": \"https://static.modelcontextprotocol.io/...\",\n  \"name\": \"io.github.acme/supporthub-mcp\",\n  \"title\": \"SupportHub\",\n  \"description\": \"Help desk tools: tickets, customers, KB.\",\n  \"version\": \"0.1.0\",\n  \"remotes\": [\n    {\n      \"type\": \"streamable-http\",\n      \"url\": \"https://supporthub.example.com/mcp\",\n      \"headers\": [\n        { \"name\": \"X-API-key\", \"isRequired\": true,\n          \"isSecret\": true }\n      ]\n    }\n  ]\n}",
+    "steps": [
+     {
+      "lines": [
+       3,
+       3
+      ],
+      "note": "The name starts with a namespace you own",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       5
+      ],
+      "note": "100 characters at most",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       7,
+       10
+      ],
+      "note": "Where the server lives",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       11,
+       14
+      ],
+      "note": "What the client must send",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Everything goes in one file, server dot json. Here's what it would look like for a hosted server.",
+    "The name. It starts with a namespace that you can prove you own. With a GitHub login, that's I O dot GitHub dot your user name. Here, the example account is called acme. With a DNS or HTTP check, it can be your own domain, reversed.",
+    "A description. One hundred characters at most. The schema refuses more. I checked.",
+    "Then remotes. The public address of the MCP endpoint, and the transport.",
+    "And the headers a client must send. Here, our API key, marked as a secret. So a client application knows it has to ask the user for it."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Packages",
+    "title": "Or ship a container image",
+    "file": "server.json  (excerpt)  and  pom.xml  (to add)",
+    "code": "\"packages\": [\n  {\n    \"registryType\": \"oci\",\n    \"identifier\": \"ghcr.io/acme/supporthub-mcp:0.1.0\",\n    \"transport\": { \"type\": \"streamable-http\",\n                   \"url\": \"http://localhost:8080/mcp\" }\n  }\n]\n\n<env>\n  <BP_IMAGE_LABELS>\n    io.modelcontextprotocol.server.name=io.github.acme/supporthub-mcp\n  </BP_IMAGE_LABELS>\n</env>",
+    "steps": [
+     {
+      "lines": [
+       3,
+       4
+      ],
+      "note": "No Maven type: use the image",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       14
+      ],
+      "note": "The label proves the image is yours",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "The other way is a package that users run themselves. The registry knows npm, PyPI, NuGet, Cargo, container images, and M C P B bundles. There's no Maven type.",
+    "So for a Java server, the package is our container image, from the Buildpacks lecture. Registry type O C I, and the image name with its tag, on Docker Hub or the GitHub registry for example.",
+    "And the registry wants proof that the image is yours. The image must carry a label with the exact server name. With Buildpacks, there's no Dockerfile. So you add one environment variable to the build image configuration, in the pom. I tried it, and the label was on the image. It's not in our repository, because we don't publish SupportHub."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "path",
+    "kicker": "Publish",
+    "title": "Three commands",
+    "steps": [
+     [
+      "init",
+      "mcp-publisher init: creates server.json",
+      "file-code"
+     ],
+     [
+      "login",
+      "mcp-publisher login github: proves the namespace",
+      "key"
+     ],
+     [
+      "publish",
+      "mcp-publisher publish: sends the metadata",
+      "rocket"
+     ]
+    ],
+    "highlight": 2,
+    "note": "Then search the registry API for your server name"
+   },
+   "beats": [
+    "Publishing is done with a small command line tool from the registry project. M C P publisher.",
+    "Init creates a server dot json template in your project. You edit it, like we just did.",
+    "Login GitHub opens the usual device login. That's how the registry checks that the namespace is yours.",
+    "And publish sends the file. The registry validates it, and checks that the package really is yours.",
+    "After that, your server shows up in the registry API, and the catalogs pick it up over time. You can run the same commands in GitHub Actions, so you publish from the same pipeline that builds the image. In this course, I stop before publish, because SupportHub is not a public server."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Before you publish",
+    "title": "Public means public",
+    "bullets": [
+     "Authentication on, on every request",
+     "Limits and monitoring in place",
+     "Tool descriptions are your shop window",
+     "A new version for every change you ship"
+    ],
+    "icons": [
+     "shield",
+     "gauge",
+     "comments",
+     "layer-group"
+    ],
+    "hero": "list-check"
+   },
+   "beats": [
+    "And the day you do publish, remember what it means.",
+    "Anyone can find your server. So authentication, from section nine, isn't optional.",
+    "The limits and the monitoring from this section have to be in place.",
+    "Your tool descriptions become your shop window. Models and people will read them to decide if they use you.",
+    "And the registry keeps versions. A published version can't be changed. So publish a new one each time you ship a change."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Section 11: production ready",
+    "bullets": [
+     "The right protocol mode",
+     "Metrics and traces",
+     "An image, native or not, on Kubernetes",
+     "Limits, and a way to be found"
+    ],
+    "icons": [
+     "route",
+     "gauge",
+     "cubes",
+     "search"
+    ],
+    "next": "Next section: migration and legacy clients",
+    "hero": "rocket",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "And that's section eleven. We chose a protocol mode, added metrics and traces, built an image, deployed it, scaled it, and protected it. SupportHub is ready for production.",
+    "But not everyone starts from zero. In the next section, we look at existing projects. Older Spring AI versions, older clients, and old transports. See you there."
+   ]
+  }
+ ]
+}
