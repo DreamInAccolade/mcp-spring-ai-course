@@ -35,7 +35,7 @@ public class ShippingTools {
 
     @McpTool(name = "find_shipments",
             description = """
-                    List a customer's shipments, newest first. \
+                    List a customer's shipments. \
                     Use when the user has no tracking number.""",
             annotations = @McpAnnotations(readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true,
