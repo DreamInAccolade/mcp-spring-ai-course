@@ -138,6 +138,19 @@ Folder `section-13-supporthub-mcp-capstone`: the Section 11 server plus the caps
 cd section-13-supporthub-mcp-capstone
 ./mvnw test          # 71 tests (Docker needed)
 ```
+The challenge (lecture 13.1): add an SLA module to SupportHub.
+- Policy, hours to resolve a ticket, counted from its creation:
+
+  | Plan | URGENT | HIGH | MEDIUM | LOW |
+  | --- | --- | --- | --- | --- |
+  | ENTERPRISE | 2 | 8 | 24 | 72 |
+  | PRO | 4 | 24 | 48 | 120 |
+  | FREE | 24 | 72 | 120 | 240 |
+
+- A ticket is AT_RISK when less than a quarter of its time is left, BREACHED when the deadline has passed, MET when it was resolved or closed in time, ON_TRACK otherwise.
+- Offer: `get_sla_status`, `list_sla_at_risk`, `extend_sla` (with a reason, recording who granted it) and the resource `sla://policy`.
+- Done means: reading needs `tickets.read`, extending needs a new scope `sla.write`; the rules are tested without a database; the tools are tested through an MCP client; the tool contract snapshot is updated.
+
 What the solution adds:
 - `V3__sla.sql`: the tables `sla_policy` (hours to resolve, by plan and priority) and `sla_extension` (extra time, with reason and who granted it). It also makes seed tickets 1 and 4 a few hours old, so a fresh database has one ticket at risk and one breached.
 - Package `sla`: `SlaCalculator` (the rules, no database, no clock), `SlaService`, `SlaStatus`.
