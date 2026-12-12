@@ -1,0 +1,240 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "12.3",
+ "title": "SSE to Streamable HTTP",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 12  ·  Lecture 3",
+    "title": "SSE to Streamable HTTP",
+    "subtitle": "Retire the first HTTP transport",
+    "hero": "plug",
+    "chips": [
+     "plug",
+     "server",
+     "route",
+     "check"
+    ]
+   },
+   "beats": [
+    "If your MCP server is from 2025, there's a good chance its clients connect to an address that ends with slash S S E. That was the first HTTP transport of MCP. It has been deprecated for a long time now. Moving off it is a small change, with one trap. The clients must move too."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Two transports",
+    "title": "What changes on the wire",
+    "cards": [
+     [
+      "SSE: connect",
+      "GET /sse opens a stream that stays open",
+      "plug"
+     ],
+     [
+      "SSE: send",
+      "POST to /mcp/message with a session ID",
+      "comments"
+     ],
+     [
+      "Streamable: one URL",
+      "Every message is a POST to /mcp",
+      "server"
+     ],
+     [
+      "Streamable: answers",
+      "Plain JSON, or a stream when needed",
+      "bolt"
+     ]
+    ]
+   },
+   "beats": [
+    "Let's compare them on the wire.",
+    "With S S E, the client first opens a long connection, with a GET on slash S S E. The server answers with the address to use for messages.",
+    "Then the client posts each message to that second address. And every answer comes back on the first connection. Two channels, tied together by a session ID.",
+    "With streamable HTTP, there's one address. Slash MCP. The client posts a request.",
+    "And the answer comes back on that same request. As plain JSON, or as a short stream when the server has several things to say. It's simpler for clients, for proxies, and for load balancers."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Server",
+    "title": "One line",
+    "file": "application.yaml  (inventory-mcp, after)",
+    "code": "spring:\n  ai:\n    mcp:\n      server:\n        name: inventory-mcp\n        version: 0.2.0\n        protocol: STREAMABLE",
+    "steps": [
+     {
+      "lines": [
+       7,
+       7
+      ],
+      "note": "Was missing, which meant SSE",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "A new version: clients can see it",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "On the server, it's one line. This is our inventory server from the first lecture of this section.",
+    "Protocol, streamable. Before, the property was missing. And as we saw, a missing property means S S E, on version 1 and still on version 2.1.",
+    "I also raised the server version. Clients see it when they connect. It helps when you read logs during the move."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "path",
+    "kicker": "Tested",
+    "title": "Before and after",
+    "steps": [
+     [
+      "Before",
+      "GET /sse: 200, POST /mcp: 404",
+      "plug"
+     ],
+     [
+      "After",
+      "POST /mcp: 200, GET /sse: 404",
+      "server"
+     ],
+     [
+      "Tools",
+      "Same three tools, same answers",
+      "check"
+     ]
+    ],
+    "highlight": 1,
+    "note": "The old address is gone the moment you deploy"
+   },
+   "beats": [
+    "I checked both states.",
+    "Before the change. Slash S S E answers, and a post on slash MCP gives 404.",
+    "After the change, it's the opposite. Slash MCP answers. Slash S S E gives 404.",
+    "The tools didn't change. Same names, same answers.",
+    "But look at the middle step again. The old address disappears the moment you deploy. Every client that still points to slash S S E is broken. That's the trap."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Clients",
+    "title": "They must change too",
+    "file": "application.yaml  (a Spring AI client)",
+    "code": "spring:\n  ai:\n    mcp:\n      client:\n        # before\n        sse:\n          connections:\n            inventory:\n              url: http://inventory:8090\n        # after\n        streamable-http:\n          connections:\n            inventory:\n              url: http://inventory:8090",
+    "steps": [
+     {
+      "lines": [
+       6,
+       9
+      ],
+      "note": "The old transport's section",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       11,
+       14
+      ],
+      "note": "The new one. The base URL stays",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "So every client needs a change too.",
+    "In a Spring AI client, connections live under a section named after the transport. S S E connections.",
+    "You move them to streamable HTTP connections. That's the section our Copilot has used since section eight. The base address stays the same. For other clients, like desktop applications, it's usually the address itself. It ended with slash S S E, and now it ends with slash MCP."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Without downtime",
+    "title": "Move in three steps",
+    "bullets": [
+     "Start a second instance with the new transport",
+     "Move clients one by one, watch the metrics",
+     "When /sse gets no more calls, stop the old one",
+     "Same pattern as the last lecture"
+    ],
+    "icons": [
+     "cubes",
+     "users",
+     "gauge",
+     "layer-group"
+    ],
+    "hero": "route"
+   },
+   "beats": [
+    "How do you do it with no downtime? With the pattern from the last lecture.",
+    "Start a second instance of the same application, with the new transport. The old one keeps running.",
+    "Move the clients one by one. You know who's left by looking at the request metrics of the old instance.",
+    "When it gets no more calls, stop it.",
+    "One instance, one protocol. Two instances for the time of the move. And you can go straight from S S E to modern the same way, if your clients are ready for it."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "SSE retired",
+    "bullets": [
+     "Two channels became one URL: /mcp",
+     "Server: protocol STREAMABLE",
+     "Clients: new section, or new address",
+     "Run both for the time of the move"
+    ],
+    "icons": [
+     "plug",
+     "server",
+     "users",
+     "cubes"
+    ],
+    "next": "Next: wrap an existing REST API",
+    "hero": "plug",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So that's the oldest transport retired, without surprising anyone.",
+    "One lecture left in this section, and it's a very common request. We already have a REST API. Can we just put MCP in front of it? Let's see how to do that well."
+   ]
+  }
+ ]
+}

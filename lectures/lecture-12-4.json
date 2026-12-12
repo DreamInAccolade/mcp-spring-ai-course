@@ -1,0 +1,312 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "12.4",
+ "title": "Wrap an existing REST API as an MCP server",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 12  ·  Lecture 4",
+    "title": "Wrap an existing REST API",
+    "subtitle": "A thin MCP server in front of what you have",
+    "hero": "layer-group",
+    "chips": [
+     "layer-group",
+     "cloud",
+     "toolbox",
+     "shield"
+    ]
+   },
+   "beats": [
+    "Most companies don't start from an empty project. They have REST APIs that work. So the most common first MCP server is a wrapper. A small server that offers tools, and calls an existing API behind them. It's quick to build. It's also easy to build badly. Let's do it well."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The trap",
+    "title": "Don't mirror the API",
+    "bullets": [
+     "One tool per endpoint: dozens of tools",
+     "The model must chain calls like a developer",
+     "Raw JSON: many fields nobody needs",
+     "Design tools for user goals instead"
+    ],
+    "icons": [
+     "toolbox",
+     "brain",
+     "file-code",
+     "lightbulb"
+    ],
+    "hero": "lightbulb"
+   },
+   "beats": [
+    "First, the trap. There are generators that turn every REST endpoint into a tool. Don't start there.",
+    "You get dozens of tools. The model has to pick between them on every turn.",
+    "And it has to chain them like a developer would. Get an ID here, pass it there.",
+    "And it receives the raw JSON, with internal fields that only cost tokens.",
+    "A REST API is designed for programs. Tools are designed for a model that helps a person. So we start from what users want to do."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Our example",
+    "title": "A shipping API, three tools",
+    "cards": [
+     [
+      "track_shipment",
+      "Where is it, and when does it arrive?",
+      "search"
+     ],
+     [
+      "find_shipments",
+      "A customer's shipments, when there's no number",
+      "list-check"
+     ],
+     [
+      "reschedule_delivery",
+      "Move the delivery to another day",
+      "gears"
+     ],
+     [
+      "Left out",
+      "Carriers, routes, labels, invoices...",
+      "shield"
+     ]
+    ]
+   },
+   "beats": [
+    "Our example is a shipping system, with a REST API. The project is in the repository, with a small stand-in for that API, so you can run it.",
+    "Track shipment. The user has a tracking number, and asks, where is my parcel?",
+    "Find shipments. The user has no number. We list the shipments of a customer.",
+    "Reschedule delivery. The one action we allow.",
+    "And everything else stays out. The API also manages carriers, routes, labels, and invoices. A support agent doesn't need them. Three tools, for three goals."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "The client",
+    "title": "One class knows the API",
+    "file": "ShippingApi.java  (excerpt)",
+    "code": "record ApiShipment(String id, String customerName, String state,\n        String lastScanLocation, LocalDate eta, String carrierCode,\n        String internalRouteId, Double weightKg) {\n\n    Shipment toShipment() {\n        return new Shipment(id, customerName, state,\n                lastScanLocation, eta);\n    }\n}\n\npublic Shipment find(String trackingNumber) {\n    return call(trackingNumber, () -> http.get()\n            .uri(\"/api/v1/shipments/{id}\", trackingNumber)\n            .retrieve().body(ApiShipment.class)).toShipment();\n}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       3
+      ],
+      "note": "The API's JSON, as it is",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       5,
+       8
+      ],
+      "note": "What the model gets: five fields",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       11,
+       15
+      ],
+      "note": "Paths and HTTP stay in this class",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "Let's look at the code. One class is the only one that knows the REST API. It uses Spring's rest client.",
+    "A record that matches the JSON of the API. With its own field names, and its internal fields.",
+    "And a method that turns it into our own record. Five fields, with clear names. Tracking number, customer, status, last location, expected delivery. That's all the model receives.",
+    "Each call is one short method. The path, the HTTP verb, and the mapping. The tools never see a URL."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Errors",
+    "title": "Translate them for the model",
+    "file": "ShippingApi.java  (excerpt)",
+    "code": "catch (RestClientResponseException e) {\n    if (e.getStatusCode() == HttpStatus.NOT_FOUND) {\n        throw new ShippingException(\"No shipment with tracking\"\n                + \" number \" + trackingNumber + \".\");\n    }\n    if (e.getStatusCode() == HttpStatus.CONFLICT) {\n        throw new ShippingException(\"This shipment can't be\"\n                + \" rescheduled: it is already delivered.\");\n    }\n    throw new ShippingException(\"The shipping system returned\"\n            + \" an error. Try again later.\");\n}\ncatch (ResourceAccessException e) {\n    throw new ShippingException(\"The shipping system is not\"\n            + \" answering. Try again in a minute.\");\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       5
+      ],
+      "note": "404 becomes a sentence",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       9
+      ],
+      "note": "409: say why",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       11
+      ],
+      "note": "Never forward the raw error body",
+      "tag": "BEST PRACTICE"
+     },
+     {
+      "lines": [
+       13,
+       16
+      ],
+      "note": "Timeouts and refused connections",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "The most important part of a wrapper is this. Errors. A REST API answers with status codes. A model needs a sentence.",
+    "Not found becomes, no shipment with that tracking number. The model can ask the user to check the number.",
+    "Conflict becomes, it's already delivered. Now the model can explain why.",
+    "For everything else, a neutral message. We never forward the body of a server error. It can contain a stack trace or internal names. There's a test for that in the project.",
+    "And when the API doesn't answer at all, the model reads, try again in a minute. The exception is unchecked. Remember the first lecture of this section. That's what makes it a tool error."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "code",
+    "kicker": "The tool",
+    "title": "Clamp, validate, describe",
+    "file": "ShippingTools.java  (excerpt)",
+    "code": "@McpTool(name = \"find_shipments\",\n        description = \"\"\"\n                List a customer's shipments. \\\n                Use when the user has no tracking number.\"\"\",\n        annotations = @McpAnnotations(readOnlyHint = true,\n                destructiveHint = false, idempotentHint = true,\n                openWorldHint = false))\npublic List<Shipment> findShipments(String customer,\n        String status, Integer limit) {\n    return api.search(customer, status,\n            Math.clamp(limit == null ? 5 : limit, 1, 20));\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       4
+      ],
+      "note": "When to use it, in the model's words",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       5,
+       7
+      ],
+      "note": "Read-only: clients can skip the confirmation",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       11,
+       11
+      ],
+      "note": "The API allows 50 per page. We don't",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "And here's one of the three tools. I left the parameter annotations out of the slide.",
+    "The description says when to use it. When the user has no tracking number. That's how the model chooses between this tool and track shipment.",
+    "The hints. This tool only reads. Reschedule delivery is the only one that isn't read-only.",
+    "And the limit. The API would happily return fifty shipments. We give five by default, and never more than twenty. I asked for five hundred in my test, and the wrapper asked the API for twenty."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Production",
+    "title": "What a wrapper must not forget",
+    "cards": [
+     [
+      "Timeouts",
+      "Connect 2 s, read 5 s on the REST client",
+      "gauge"
+     ],
+     [
+      "Identity",
+      "Whose rights does the API call use?",
+      "fingerprint"
+     ],
+     [
+      "Secrets",
+      "The API key comes from the environment",
+      "key"
+     ],
+     [
+      "Limits",
+      "Your rate limit protects the API behind you",
+      "shield"
+     ]
+    ]
+   },
+   "beats": [
+    "Before you ship a wrapper, four points. You know them from sections nine and eleven.",
+    "Timeouts. Our rest client gives up after two seconds to connect, and five seconds to read. A slow API must not hang your tools.",
+    "Identity. In this example, the wrapper calls the API with its own key. So every user of the MCP server gets the wrapper's rights. If the API has per-user permissions, you have to carry the user's identity through. Decide that on purpose.",
+    "Secrets. The API key comes from an environment variable. It's never in the tool list, and never in an answer.",
+    "And limits. An agent can call you in a loop. So add a rate limit to the wrapper, like we did in section eleven. It's now what protects the old system behind you."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "A wrapper done well",
+    "bullets": [
+     "Tools for goals, not for endpoints",
+     "One class knows the REST API",
+     "Status codes become sentences",
+     "Timeouts, identity, secrets, limits"
+    ],
+    "icons": [
+     "toolbox",
+     "cloud",
+     "comments",
+     "shield"
+    ],
+    "next": "Next section: the capstone project",
+    "hero": "layer-group",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So a good wrapper is thin, but it isn't a mirror. It chooses, it translates, and it protects.",
+    "That's the end of section twelve. You can upgrade an old server, keep old clients alive, and put MCP in front of what you already have. One section left, and it's yours. The capstone. I'll give you a challenge, and then we'll solve it together."
+   ]
+  }
+ ]
+}

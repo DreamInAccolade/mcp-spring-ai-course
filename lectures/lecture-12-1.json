@@ -1,0 +1,309 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "12.1",
+ "title": "Spring AI 1.x to 2.x MCP migration",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 12  ·  Lecture 1",
+    "title": "Spring AI 1.x to 2.x migration",
+    "subtitle": "A real upgrade, break by break",
+    "hero": "route",
+    "chips": [
+     "route",
+     "code",
+     "gears",
+     "check"
+    ]
+   },
+   "beats": [
+    "Welcome to section twelve. So far, we built everything new, on Spring AI 2.1. But maybe you already have an MCP server, written last year, on Spring AI 1. In this lecture, I take one, and upgrade it for real. I'll show you every break I hit, in the order I hit them."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Starting point",
+    "title": "A small server from 2025",
+    "bullets": [
+     "inventory-mcp: Spring Boot 3.5, Spring AI 1.1",
+     "Two tools written with @Tool and a provider bean",
+     "One tool and one resource with MCP annotations",
+     "No protocol property: clients connect on /sse"
+    ],
+    "icons": [
+     "server",
+     "toolbox",
+     "code",
+     "plug"
+    ],
+    "hero": "server"
+   },
+   "beats": [
+    "Here's our patient. It's in the repository, in the section twelve folders. One as it was, one after the upgrade.",
+    "A small inventory server. Spring Boot 3.5, Spring AI 1.1.",
+    "Two tools are written the oldest way. The tool annotation from Spring AI, and a tool callback provider bean.",
+    "One tool and one resource use the MCP annotations, which arrived in version 1.1.",
+    "And there's no protocol setting. So it serves the first HTTP transport, S S E. Clients connect on slash S S E."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Step 1",
+    "title": "Two version numbers",
+    "file": "pom.xml  (excerpt)",
+    "code": "<parent>\n  <groupId>org.springframework.boot</groupId>\n  <artifactId>spring-boot-starter-parent</artifactId>\n  <version>4.2.0</version>      <!-- was 3.5.15 -->\n</parent>\n\n<properties>\n  <spring-ai.version>2.1.0</spring-ai.version>  <!-- was 1.1.8 -->\n</properties>",
+    "steps": [
+     {
+      "lines": [
+       4,
+       4
+      ],
+      "note": "Spring AI 2 needs Spring Boot 4",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       8
+      ],
+      "note": "The MCP Java SDK comes with it",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Step one. Two version numbers.",
+    "Spring AI 2 runs on Spring Boot 4. So the parent goes from 3.5 to 4.2. That's the big one, because Spring Boot 4 brings its own changes. If your application has a database, security, or tests, plan time for the Spring Boot migration guide too.",
+    "And the Spring AI version. The starter keeps the same name. Behind it, the MCP Java S D K jumps from version 0.18 to 2.2. Then I compile. And it fails, for two reasons."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Break 1",
+    "title": "The annotations moved",
+    "file": "StockTools.java  (imports)",
+    "code": "// Spring AI 1.1\nimport org.springaicommunity.mcp.annotation.McpResource;\nimport org.springaicommunity.mcp.annotation.McpTool;\nimport org.springaicommunity.mcp.annotation.McpToolParam;\n\n// Spring AI 2.x\nimport org.springframework.ai.mcp.annotation.McpResource;\nimport org.springframework.ai.mcp.annotation.McpTool;\nimport org.springframework.ai.mcp.annotation.McpToolParam;",
+    "steps": [
+     {
+      "lines": [
+       2,
+       4
+      ],
+      "note": "The community package is gone",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       7,
+       9
+      ],
+      "note": "Same names, new package",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "First break. Package does not exist.",
+    "In 1.1, the MCP annotations lived in a community package. Spring A I community, dot M C P, dot annotation.",
+    "In version 2, they're part of Spring AI itself. Same annotation names, new package. A search and replace on the import fixes it. Nothing else changes in the tool."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Break 2",
+    "title": "Jackson 3",
+    "file": "StockTools.java  (excerpt)",
+    "code": "// Spring Boot 3: Jackson 2\nimport com.fasterxml.jackson.databind.ObjectMapper;\n\npublic String lyonStock() throws Exception {\n    return json.writeValueAsString(lyon);\n}\n\n// Spring Boot 4: Jackson 3\nimport tools.jackson.databind.json.JsonMapper;\n\npublic String lyonStock() {\n    return json.writeValueAsString(lyon);\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "The old package is not on the classpath",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       9
+      ],
+      "note": "New package, and inject JsonMapper",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       11,
+       11
+      ],
+      "note": "No checked exception any more",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Second break. It's not about MCP, but every MCP server that builds JSON by hand will hit it.",
+    "Spring Boot 4 uses Jackson 3. The old import, com faster X M L, Jackson databind, isn't on the classpath any more.",
+    "The new package starts with tools dot Jackson. And the bean you inject is a JSON mapper.",
+    "One nice side effect. In Jackson 3, the write methods don't throw checked exceptions. So the throws clause goes away. With these two fixes, the project compiles."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "It runs, but",
+    "title": "Two changes the compiler can't see",
+    "bullets": [
+     "The old @Tool tools and their provider still work",
+     "Without a protocol property, 2.1 still serves /sse",
+     "A checked exception is now a protocol error",
+     "So test the behavior, not only the build"
+    ],
+    "icons": [
+     "check",
+     "plug",
+     "shield",
+     "search"
+    ],
+    "hero": "search"
+   },
+   "beats": [
+    "It compiles, and it starts. Three tools, one resource. Are we done? No. Now come the changes the compiler can't show you.",
+    "First, some good news. The old tool annotation and the provider bean still work. You don't have to rewrite them today.",
+    "Second. With no protocol property, version 2.1 still serves S S E, like before. So nothing moves until you decide. We'll make that move in two lectures. The finished folder in the repository already has it.",
+    "Third, the one that hurt. A tool that throws a checked exception behaves differently.",
+    "So after an upgrade, don't stop at a green build. Call every tool, and look at the errors."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "code",
+    "kicker": "Break 3",
+    "title": "Checked exceptions",
+    "file": "StockTools.java  (excerpt)",
+    "code": "// Before: the model read \"Unknown SKU NOPE\"\npublic static class UnknownSkuException extends Exception { }\n\npublic Stock getStock(String sku) throws UnknownSkuException {\n\n// On 2.1, the same call answers:\n//   {\"code\": -32603, \"message\": \"Internal error\"}\n\n// After: an unchecked exception\npublic static class UnknownSkuException\n        extends RuntimeException { }\n\npublic Stock getStock(String sku) {",
+    "steps": [
+     {
+      "lines": [
+       2,
+       4
+      ],
+      "note": "A checked exception, declared by the tool",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       7,
+       7
+      ],
+      "note": "The model no longer sees why",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       13
+      ],
+      "note": "Unchecked: a tool error again",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Here's what happened. I asked for a product that doesn't exist.",
+    "On 1.1, the tool threw its checked exception, and the model got a tool error with the message, unknown S K U. It could tell the user.",
+    "On 2.1, the same call answers with a protocol error. Internal error. The message is gone, and the model has nothing to work with. Since Spring AI 2.0.1, only runtime exceptions become tool errors. It's in the upgrade notes. In section five, our exceptions were all runtime exceptions, so we never saw it.",
+    "The fix is one word. The exception now extends runtime exception, and the throws clause goes away. I ran the call again, and the model reads unknown S K U again."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Checklist",
+    "title": "Your upgrade, in order",
+    "bullets": [
+     "Spring Boot 4 first, with its own guide",
+     "Imports: MCP annotations and Jackson",
+     "Exceptions: make tool errors unchecked",
+     "Set the protocol on purpose, then test every tool"
+    ],
+    "icons": [
+     "rocket",
+     "code",
+     "shield",
+     "list-check"
+    ],
+    "hero": "list-check"
+   },
+   "beats": [
+    "So here's the checklist I'd follow.",
+    "Do the Spring Boot 4 upgrade first, with its migration guide. It's the largest part.",
+    "Fix the imports. MCP annotations, and Jackson.",
+    "Look at every exception your tools can throw. If the model should read it, make it unchecked.",
+    "And write the protocol property down, even if you keep the old transport for now. Then call every tool, with good and bad arguments. If you wrote a contract test like in section ten, run it before and after. It shows you at once if a name or a schema moved."
+   ]
+  },
+  {
+   "id": "s09",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Upgraded",
+    "bullets": [
+     "Boot 3.5 to 4.2, Spring AI 1.1 to 2.1",
+     "New packages: annotations, Jackson 3",
+     "Checked exceptions: protocol errors",
+     "A green build is not the end"
+    ],
+    "icons": [
+     "rocket",
+     "code",
+     "shield",
+     "search"
+    ],
+    "next": "Next: old and new clients, side by side",
+    "hero": "route",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So the upgrade itself is small. A few imports and one exception. The real work is checking the behavior.",
+    "Our inventory server is on 2.1 now. But what if some of your clients are old, and some are new? How do you serve both, without breaking anyone? That's next, back on SupportHub."
+   ]
+  }
+ ]
+}

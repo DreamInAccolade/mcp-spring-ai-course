@@ -1,0 +1,161 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "5.7",
+ "title": "Errors: tool errors vs protocol errors",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 5  ·  Lecture 7",
+    "title": "Tool errors vs protocol errors",
+    "subtitle": "Two kinds of failure, two audiences",
+    "hero": "shield",
+    "chips": [
+     "comments",
+     "shield",
+     "code",
+     "brain"
+    ]
+   },
+   "beats": [
+    "When something goes wrong in an MCP call, it can fail in two very different ways. And who gets to see the error is completely different. Getting this right is what makes an agent recover, instead of giving up."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "grid",
+    "kicker": "Two kinds",
+    "title": "Who sees the error?",
+    "cards": [
+     [
+      "Tool error",
+      "A normal result with isError true. The model reads it",
+      "comments"
+     ],
+     [
+      "Protocol error",
+      "A JSON-RPC error. The client handles it",
+      "code"
+     ]
+    ]
+   },
+   "beats": [
+    "There are two kinds.",
+    "A tool error is a normal result, with is error set to true, and a message in the content. The model reads that message, and can fix its next call. Ticket not found, subject must not be blank, those were tool errors.",
+    "A protocol error is a JSON RPC error, with a code. It means the request itself was wrong, like calling a tool that doesn't exist. The client handles it, and the model may never see it."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Seen on the wire",
+    "title": "Both kinds",
+    "file": "JSON-RPC responses  (simplified)",
+    "code": "{\"id\": 3, \"result\": {\n   \"content\": [{\"type\": \"text\",\n                \"text\": \"Ticket 9999 not found\"}],\n   \"isError\": true}}\n\n{\"id\": 2, \"error\": {\n   \"code\": -32602,\n   \"message\": \"Unknown tool: invalid_tool_name\",\n   \"data\": \"Tool not found: nope\"}}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       4
+      ],
+      "note": "A result: the model can read and retry",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       9
+      ],
+      "note": "An error: invalid params, unknown tool",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Here's what they look like on the wire. I captured these from SupportHub, and trimmed them a little.",
+    "Get ticket with ID 9999. It's a result. Is error true, and the message from our exception. Spring AI catches any runtime exception thrown by your tool method, and turns it into this.",
+    "And calling a tool called nope. That's a JSON RPC error, code minus 32602, invalid params. The message is a fixed text, unknown tool, and the data field names the tool we asked for. Not a tool result at all."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "In Spring AI",
+    "title": "What becomes what",
+    "bullets": [
+     "Your exception: tool error with its message",
+     "Bad arguments vs schema: tool error",
+     "Unknown tool: protocol error",
+     "So: write clear exception messages"
+    ],
+    "icons": [
+     "code",
+     "shield",
+     "search",
+     "comments"
+    ],
+    "hero": "shield"
+   },
+   "beats": [
+    "So in Spring AI, here's what becomes what.",
+    "Any runtime exception from your method becomes a tool error, and the exception's message is what the model reads.",
+    "Arguments that don't match the input schema, like a missing ID or a wrong enum value, are rejected by the server before your method runs. That's a tool error too, so the model can fix it.",
+    "An unknown tool name is a protocol error.",
+    "Which means your job is simple. Write exception messages for a reader who'll act on them. Say what's wrong, and what to do instead. Never put secrets or stack traces in them."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Errors",
+    "bullets": [
+     "Tool error: isError true, model reads it",
+     "Protocol error: JSON-RPC, client handles it",
+     "Exceptions become tool errors",
+     "Messages that say what to do next"
+    ],
+    "icons": [
+     "comments",
+     "code",
+     "shield",
+     "lightbulb"
+    ],
+    "next": "Next: tool hints in depth",
+    "hero": "shield",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, two kinds of failure. Tool errors talk to the model, protocol errors talk to the client. And a clear exception message is the best error handling you can write.",
+    "Next, let's look closer at the hints we've been setting, and how clients really use them."
+   ]
+  }
+ ]
+}

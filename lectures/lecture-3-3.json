@@ -71,7 +71,7 @@
    "beats": [
     "Before we start, one setting in application dot yaml.",
     "The server name and version. That's how clients will see us.",
-    "And the protocol, STREAMABLE. I write it down on purpose. If you leave it out, Spring AI still serves the older S S E transport. That's Streamable HTTP, with the previous spec version, 2025-11-25. Why not the new one? Because MCP Inspector still opens with the old initialize handshake. I tested it. A server set to MODERN rejects it. Some hosts can already speak the new version, but not all of them. So for now we stay compatible, and we'll switch to the modern protocol later in the course."
+    "And the protocol, STREAMABLE. That's Streamable HTTP, with the previous spec version, 2025-11-25. I write it down on purpose. If you leave it out, Spring AI still serves the older S S E transport. And why not the new spec version? Because MCP Inspector still opens with the old initialize handshake. I tested it. A server set to MODERN rejects it. Some hosts can already speak the new version, but not all of them. So for now we stay compatible, and we'll switch to the modern protocol later in the course."
    ]
   },
   {

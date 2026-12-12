@@ -1,0 +1,277 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "12.2",
+ "title": "Serving old and new clients side by side",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 12  ·  Lecture 2",
+    "title": "Old and new clients, side by side",
+    "subtitle": "One code base, two protocols",
+    "hero": "users",
+    "chips": [
+     "users",
+     "server",
+     "route",
+     "layer-group"
+    ]
+   },
+   "beats": [
+    "In section eleven, we kept the modern protocol for SupportHub, because the only client was our own Copilot. Now imagine a second team, with a desktop tool that still speaks the 2025 protocol. You can't force them to upgrade this week. So how do you serve both?"
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The constraint",
+    "title": "One instance, one protocol",
+    "bullets": [
+     "The protocol property takes one value",
+     "A MODERN server refuses the old handshake",
+     "A STREAMABLE server refuses modern requests",
+     "So: two instances of the same application"
+    ],
+    "icons": [
+     "gears",
+     "shield",
+     "shield",
+     "cubes"
+    ],
+    "hero": "cubes"
+   },
+   "beats": [
+    "First, the constraint.",
+    "The protocol property takes one value. One running instance speaks one protocol.",
+    "A modern server refuses the old initialize handshake. We saw that with the Inspector.",
+    "And the other way around too. I sent a modern request to a server in streamable mode. It answered 400.",
+    "So the answer is two instances. But not two projects. The same application, started twice, with a different setting."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "path",
+    "kicker": "The plan",
+    "title": "Same jar, two settings",
+    "steps": [
+     [
+      "Modern",
+      "protocol MODERN, for our Copilot",
+      "rocket"
+     ],
+     [
+      "Legacy",
+      "SPRING_AI_MCP_SERVER_PROTOCOL=STREAMABLE",
+      "display"
+     ],
+     [
+      "Shared",
+      "One database, one service layer, one release",
+      "database"
+     ]
+    ],
+    "highlight": 2,
+    "note": "Two addresses, for example mcp.example.com and mcp-legacy.example.com"
+   },
+   "beats": [
+    "Here's the plan.",
+    "The first instance runs as it does today. Protocol modern, from our configuration file.",
+    "The second one overrides a single property with an environment variable. Protocol, streamable.",
+    "Everything else is shared. The same database, the same services, the same build, the same release.",
+    "And each one gets its own address. New clients use one, old clients use the other. But when I tried it, the second instance didn't even start."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Fix 1",
+    "title": "Protocol-specific beans",
+    "file": "IncidentMode.java  (excerpt)",
+    "code": "@ConditionalOnProperty(name = \"spring.ai.mcp.server.protocol\",\n        havingValue = \"MODERN\")\n@Component\npublic class IncidentMode {\n\n    private final InMemorySyncToolRepository tools;",
+    "steps": [
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "This bean only exists in MODERN mode",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       1,
+       2
+      ],
+      "note": "So this class is created only there",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Here's why. Remember incident mode, from section six. It adds a tool at runtime.",
+    "For that, it injects the tool repository of the modern server. In streamable mode, that bean doesn't exist. So the application fails at startup, with a clear message.",
+    "The fix is a condition. This class is created only when the protocol is modern. I put the same condition on its controller. The legacy instance simply has no incident mode. That's a product decision. Old clients get fewer features."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Fix 2",
+    "title": "Two versions of one tool",
+    "file": "LegacyCloseTicketTools.java  (excerpt)",
+    "code": "@ConditionalOnProperty(name = \"spring.ai.mcp.server.protocol\",\n        havingValue = \"STREAMABLE\")\n@Component\npublic class LegacyCloseTicketTools {\n\n    @McpTool(name = \"close_ticket\", description = \"...\")\n    public String closeTicket(McpSyncRequestContext ctx,\n            long ticketId) {\n        TicketDetails ticket = tickets.get(ticketId);\n        // ...\n        var answer = ctx.elicit(e -> e.message(\"Close ticket #\"\n                + ticketId + \" \\\"\" + ticket.subject() + \"\\\"?\"),\n                CloseConfirmation.class);\n        // ...\n        tickets.close(ticketId);\n        return \"Ticket #\" + ticketId + \" closed.\";\n    }",
+    "steps": [
+     {
+      "lines": [
+       1,
+       2
+      ],
+      "note": "Only in the legacy instance",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       6
+      ],
+      "note": "The same tool name",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       11,
+       13
+      ],
+      "note": "The old way to ask: block and wait",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       15,
+       15
+      ],
+      "note": "The same service underneath",
+      "tag": "BEST PRACTICE"
+     }
+    ]
+   },
+   "beats": [
+    "The second fix is more interesting. Close ticket asks the user to confirm. And the two protocols ask in different ways.",
+    "So there are two classes. The modern one, from section seven, gets the modern condition. And this new one exists only in the legacy instance.",
+    "It offers the same tool name. Close ticket. For the model, it's the same tool.",
+    "Inside, it asks the old way, like in the legacy lecture of section seven. The server sends the question on the open session, and waits for the answer.",
+    "And then it calls the same ticket service. The business rule lives in one place. Only the conversation with the client is written twice."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Tested",
+    "title": "What each side gets",
+    "bullets": [
+     "Same jar, started twice: both run",
+     "Legacy client: 8 tools, close_ticket asks and closes",
+     "Not there: reopen_ticket and incident mode",
+     "52 tests, 3 of them with a 2025 client"
+    ],
+    "icons": [
+     "check",
+     "display",
+     "layer-group",
+     "list-check"
+    ],
+    "hero": "check"
+   },
+   "beats": [
+    "Then I tested both sides.",
+    "The same jar, started twice. Both instances run, on the same database.",
+    "A client that speaks the 2025 protocol sees eight tools. It calls get ticket. It calls close ticket, gets the question, answers yes, and the ticket is closed.",
+    "Two things are missing on that side. Reopen ticket, and incident mode. They're in the modern classes only.",
+    "And there's a new test class in the project. It starts the application in streamable mode, and connects with the older client from the Java S D K. So both protocols are covered by the build. Fifty-two tests in total."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Exit plan",
+    "title": "Don't keep two forever",
+    "bullets": [
+     "Count calls per instance: you have the metrics",
+     "Tell legacy users a date",
+     "New features go to the modern side only",
+     "Then stop the legacy instance and delete its classes"
+    ],
+    "icons": [
+     "gauge",
+     "comments",
+     "rocket",
+     "check"
+    ],
+    "hero": "route"
+   },
+   "beats": [
+    "One last thing. Two protocols cost you. Two code paths to test, two deployments to watch. So have an exit plan.",
+    "Count the calls on each instance. With the metrics from section eleven, that's one dashboard.",
+    "Tell the teams on the legacy address when it closes.",
+    "Build new features on the modern side only. That gives people a reason to move.",
+    "And when the legacy calls reach zero, stop that instance, and delete the legacy classes. Because of the conditions, they're easy to find."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Both worlds, one code base",
+    "bullets": [
+     "One instance speaks one protocol",
+     "Same jar, one property changed",
+     "Conditional beans for the differences",
+     "Measure, announce, switch off"
+    ],
+    "icons": [
+     "server",
+     "gears",
+     "code",
+     "gauge"
+    ],
+    "next": "Next: from SSE to Streamable HTTP",
+    "hero": "users",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So you can serve old and new clients from one code base, as long as the differences are isolated.",
+    "That was the protocol. There's an even older thing you may still run. The S S E transport. Let's retire it."
+   ]
+  }
+ ]
+}
