@@ -1,0 +1,13 @@
+98e2c405e6333e236cad9e4d7f96a3c43dc5e7cb93720c19dffa05f950a594b4  Section-01-Welcome-and-setup-recap.pdf
+788d50bdae0cf72717c24a7c4314e7c5e249e4b463c6a8528fdc6f3aa4b8eaac  Section-02-MCP-fundamentals-recap.pdf
+8ac5587b150c465681c46ddc8bb8a9a74b550f8f61b6ea4c96645f2a15dea44d  Section-03-Your-first-MCP-server-recap.pdf
+ce2b29d8e05b1c3db6ca2a51b5ef366134793086de8f715094dd118ad66b52f2  Section-04-Project-kickoff-the-SupportHub-backend-recap.pdf
+688cedd72cef7b1fcecf542521569cb7be9d3b27b8b4a41e84eba2536d4c176d  Section-05-Tools-in-depth-recap.pdf
+727b733faae5daa3dd935a39f0935a59984ac9e2626d612476aff1fd75434436  Section-06-Resources-prompts-and-completions-recap.pdf
+8b11b571963ee72291e29eb77829fc2262842890aa5fdc38ac486f90a24d16a0  Section-07-Interactive-servers-with-multi-round-trip-requests-recap.pdf
+5aea384e85c9ce9fd8e3b1655362adf4bd5b68dd8c2639cf4ef261c4df9f3c83  Section-08-MCP-clients-and-AI-agents-in-Java-recap.pdf
+1fb15c583c6c930f1c70aaa8615ee23f18d78fd068d8958abf1cb2021a6bec5b  Section-09-Security-recap.pdf
+d94351ecb7f292fa7736628e074a924014bab01a29d7b9ef16afa0de3b27bd55  Section-10-Testing-and-debugging-recap.pdf
+796d018b50a568ca21b0533f1dda8f2ad34215305c219625db58880c95cdf271  Section-11-Production-and-deployment-recap.pdf
+6ba847ae46cf0baa7fcc280c9ad6d930752a09dcefc02e5fc6eff014cf74a873  Section-12-Migration-and-legacy-recap.pdf
+648891e9fd208691a19f072b91583ae913b63cc5a4ca33565bd787fcdbc6ea28  Section-13-Capstone-and-next-steps-recap.pdf
