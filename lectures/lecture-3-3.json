@@ -1,0 +1,179 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "3.3",
+ "title": "Test it with MCP Inspector",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 3  ·  Lecture 3",
+    "title": "Test with MCP Inspector",
+    "subtitle": "See your tool exactly as a client sees it",
+    "hero": "search",
+    "chips": [
+     "toolbox",
+     "terminal",
+     "check",
+     "plug"
+    ]
+   },
+   "beats": [
+    "You never want to test a tool for the first time inside a chat app. Too many moving parts. MCP Inspector lets you call your server directly, and see the raw results. Let's use it."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "One setting first",
+    "title": "Which protocol for now",
+    "file": "src/main/resources/application.yaml",
+    "code": "spring:\n  application:\n    name: hello-mcp\n  ai:\n    mcp:\n      server:\n        name: hello-mcp\n        version: 0.0.1\n        protocol: STREAMABLE",
+    "steps": [
+     {
+      "lines": [
+       6,
+       8
+      ],
+      "note": "The name and version clients will see",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       9
+      ],
+      "note": "Streamable HTTP, previous spec version",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Before we start, one setting in application dot yaml.",
+    "The server name and version. That's how clients will see us.",
+    "And the protocol, STREAMABLE. I write it down on purpose. If you leave it out, Spring AI still serves the older S S E transport. That's Streamable HTTP, with the previous spec version, 2025-11-25. Why not the new one? Because MCP Inspector still opens with the old initialize handshake. I tested it. A server set to MODERN rejects it. Some hosts can already speak the new version, but not all of them. So for now we stay compatible, and we'll switch to the modern protocol later in the course."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "path",
+    "kicker": "Inspector",
+    "title": "Connect and call",
+    "steps": [
+     [
+      "Run",
+      "Start the app on port 8080",
+      "rocket"
+     ],
+     [
+      "Open",
+      "npx @modelcontextprotocol/inspector",
+      "terminal"
+     ],
+     [
+      "Connect",
+      "Streamable HTTP, localhost:8080/mcp",
+      "plug"
+     ],
+     [
+      "Call",
+      "List tools, run greet",
+      "toolbox"
+     ]
+    ],
+    "highlight": 3,
+    "note": "The Inspector shows the raw JSON of every message"
+   },
+   "beats": [
+    "Here are the steps.",
+    "Start the app from IntelliJ. Tomcat comes up on port 8080.",
+    "In a terminal, run npx, model context protocol slash inspector. It opens in your browser.",
+    "Choose the transport Streamable HTTP, enter localhost colon 8080 slash MCP, and click connect.",
+    "Open the tools tab, list tools, and you'll see greet, with its description and its schema. Type a name, run it, and there's the greeting.",
+    "And the best part. The Inspector shows the raw JSON of every message. Exactly what we studied in section two."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "What to look for",
+    "title": "Read the result like a client",
+    "bullets": [
+     "The tool appears with your description",
+     "The schema has one required string",
+     "The hints say read-only",
+     "isError is false"
+    ],
+    "icons": [
+     "search",
+     "code",
+     "shield",
+     "check"
+    ],
+    "hero": "search",
+    "chips": [
+     "check"
+    ]
+   },
+   "beats": [
+    "When you look at the result, check four things.",
+    "The tool shows up with your description, word for word.",
+    "The input schema has one required string, called name.",
+    "The annotations say read only, not destructive. That's our hints.",
+    "And the result has is error, false. Everything's working."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Inspector",
+    "bullets": [
+     "protocol: STREAMABLE for today's clients",
+     "Connect over Streamable HTTP to /mcp",
+     "List and call tools by hand",
+     "Read the raw JSON"
+    ],
+    "icons": [
+     "plug",
+     "cloud",
+     "toolbox",
+     "code"
+    ],
+    "next": "Next: Claude Desktop over STDIO",
+    "hero": "search",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, the Inspector connects over Streamable HTTP, lists your tools, and lets you call them by hand. Use it every time you add a tool.",
+    "Next, let's get a real AI to call our tool. We'll plug it into Claude Desktop."
+   ]
+  }
+ ]
+}

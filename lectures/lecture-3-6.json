@@ -1,0 +1,200 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "3.6",
+ "title": "Under the hood: auto-configuration and properties",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 3  ·  Lecture 6",
+    "title": "Under the hood",
+    "subtitle": "What the starter sets up, and what you can tune",
+    "hero": "gears",
+    "chips": [
+     "cubes",
+     "code",
+     "gears",
+     "search"
+    ]
+   },
+   "beats": [
+    "Spring AI did a lot for us with very little code. As a professional, you want to know what's happening behind the scenes. So let's open the hood."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "path",
+    "kicker": "At startup",
+    "title": "What the auto-configuration does",
+    "steps": [
+     [
+      "Scan",
+      "Finds @McpTool and friends",
+      "search"
+     ],
+     [
+      "Build",
+      "Creates the MCP server",
+      "cubes"
+     ],
+     [
+      "Expose",
+      "Serves /mcp, or STDIO",
+      "plug"
+     ]
+    ],
+    "highlight": 0,
+    "note": "All of it can be turned off or replaced with your own bean"
+   },
+   "beats": [
+    "When the app starts, the auto-configuration runs a few steps.",
+    "It scans your beans for MCP annotations. Tools, and later resources, prompts and completions.",
+    "It creates the MCP server, with your name, version and capabilities.",
+    "And it exposes it. The HTTP endpoint, slash MCP, or standard input and output in STDIO mode.",
+    "And like everything in Spring Boot, each piece backs off if you define your own bean. You stay in control."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Properties",
+    "title": "The ones you'll actually use",
+    "file": "application.yaml",
+    "code": "spring:\n  ai:\n    mcp:\n      server:\n        name: hello-mcp\n        version: 0.0.1\n        instructions: \"Greets people by first name\"\n        type: SYNC\n        protocol: STREAMABLE\n        annotation-scanner:\n          enabled: true",
+    "steps": [
+     {
+      "lines": [
+       5,
+       6
+      ],
+      "note": "Identity: shown to clients",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       7,
+       7
+      ],
+      "note": "A hint for the model about the server",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       8,
+       8
+      ],
+      "note": "SYNC or ASYNC, for reactive code",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       9
+      ],
+      "note": "STREAMABLE now, MODERN later",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       10,
+       11
+      ],
+      "note": "Turn off to register tools by hand",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Here are the properties you'll actually use.",
+    "Name and version. Clients show them, and you should bump the version when your tools change.",
+    "Instructions. A short text that tells the model what this server is for. Keep it to one sentence.",
+    "Type. SYNC, the default, for normal blocking code. ASYNC if your tools return Mono, usually with WebFlux. We'll see that in section five.",
+    "Protocol. STREAMABLE, for today's clients. MODERN for the new stateless spec, 2026-07-28, which we'll switch on later.",
+    "And the annotation scanner. It's on by default. Turn it off if you prefer to register every tool by hand, with your own beans."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Good habits",
+    "title": "Configuration tips",
+    "bullets": [
+     "One profile per transport",
+     "Bump version when tools change",
+     "Keep instructions short and true",
+     "Check the startup log for registered tools"
+    ],
+    "icons": [
+     "layer-group",
+     "rocket",
+     "comments",
+     "search"
+    ],
+    "hero": "lightbulb",
+    "chips": [
+     "check"
+    ]
+   },
+   "beats": [
+    "A few good habits.",
+    "Keep one Spring profile per transport, like our stdio profile. Your main config stays clean.",
+    "Bump the version every time your tools change. Clients and caches rely on it.",
+    "Keep the instructions short, and true. The model believes them.",
+    "And read the startup log. Look for a line that says registered tools, with a count. If that line is missing, Spring AI found no tools, so your bean isn't being scanned."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Under the hood",
+    "bullets": [
+     "The starter scans, builds and exposes",
+     "name, version, instructions, type",
+     "protocol: STREAMABLE or MODERN",
+     "Your own beans always win"
+    ],
+    "icons": [
+     "gears",
+     "file-code",
+     "plug",
+     "cubes"
+    ],
+    "next": "Next: lab, the time in any city tool",
+    "hero": "gears",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, the starter scans, builds and exposes your server, and a handful of properties let you tune it.",
+    "Now it's your turn. In the next lecture, you'll build a tool yourself."
+   ]
+  }
+ ]
+}

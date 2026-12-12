@@ -55,7 +55,7 @@
        6,
        6
       ],
-      "note": "Four values. The default is STREAMABLE",
+      "note": "Four values. Always set it yourself",
       "tag": "KEY IDEA"
      },
      {
@@ -70,7 +70,7 @@
    },
    "beats": [
     "In Spring AI, it's one property. Protocol.",
-    "It takes four values. S S E, streamable, stateless, and modern. If you don't set it, you get streamable. We used that default in section three, and we moved to modern in section seven.",
+    "It takes four values. S S E, streamable, stateless, and modern. And here's a trap. If you don't set it, Spring AI 2.1 still serves the old S S E transport. I tested it. So always write it down. We used streamable in section three, and we moved to modern in section seven.",
     "STDIO is a separate switch, for servers that a desktop application starts as a local process. Here, we talk about servers on the network."
    ]
   },
