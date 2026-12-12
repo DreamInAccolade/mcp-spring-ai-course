@@ -93,6 +93,8 @@ class SlaServiceTest {
                 .hasMessageContaining("between 1 and 72");
         assertThatThrownBy(() -> sla.extend(id, 2, "  "))
                 .hasMessageContaining("reason is required");
+        assertThatThrownBy(() -> sla.extend(id, 2, "x".repeat(301)))
+                .hasMessageContaining("too long");
     }
 
     long newTicket(String customer, Priority priority) {

@@ -23,6 +23,9 @@ public class SlaService {
 
     static final int MAX_EXTENSION_HOURS = 72;
 
+    /** Same as the reason column in V3__sla.sql. */
+    static final int MAX_REASON_LENGTH = 300;
+
     private final TicketRepository tickets;
     private final SlaPolicyRepository policies;
     private final SlaExtensionRepository extensions;
@@ -75,6 +78,10 @@ public class SlaService {
             throw new IllegalArgumentException("A reason is required:"
                     + " say why the customer agreed to wait.");
         }
+        if (reason.strip().length() > MAX_REASON_LENGTH) {
+            throw new IllegalArgumentException("The reason is too long:"
+                    + " at most " + MAX_REASON_LENGTH + " characters.");
+        }
         extensions.save(new SlaExtension(ticketId, hours,
                 reason.strip(), caller()));
         return statusOf(ticket, targets(), extraHours(List.of(ticket)));
@@ -97,6 +104,9 @@ public class SlaService {
         int extra = extraByTicket.getOrDefault(t.getId(), 0);
         Instant now = clock.instant();
         Instant dueAt = SlaCalculator.dueAt(t.getCreatedAt(), target, extra);
+        // Shortcut: the last update stands in for "resolved at". A
+        // comment on a closed ticket moves it. A real system would
+        // store the resolution time in its own column.
         Instant finishedAt = isActive(t) ? null : t.getUpdatedAt();
         long minutesLeft = finishedAt != null ? 0
                 : Duration.between(now, dueAt).toMinutes();
