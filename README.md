@@ -131,3 +131,17 @@ cd section-12-shipping-mcp
 - What breaks when you move from Spring AI 1.x to 2.x in this sample: the MCP annotation package (`org.springaicommunity.mcp.annotation` becomes `org.springframework.ai.mcp.annotation`), Jackson 2 becomes Jackson 3 (`tools.jackson`), and a checked exception thrown by a tool turns into a protocol error, so the 2.x version uses an unchecked exception.
 - One instance speaks one protocol. The classes that need the modern protocol carry `@ConditionalOnProperty(name = "spring.ai.mcp.server.protocol", havingValue = "MODERN")`; `LegacyCloseTicketTools` is the Streamable HTTP version of the close confirmation.
 - The legacy instance has no `reopen_ticket` and no incident mode tools.
+
+## Capstone: an SLA module (Section 13)
+Folder `section-13-supporthub-mcp-capstone`: the Section 11 server plus the capstone solution. Try the challenge from lecture 13.1 on your own copy of Section 11 first, then compare.
+```bash
+cd section-13-supporthub-mcp-capstone
+./mvnw test          # 71 tests (Docker needed)
+```
+What the solution adds:
+- `V3__sla.sql`: the tables `sla_policy` (hours to resolve, by plan and priority) and `sla_extension` (extra time, with reason and who granted it). It also makes seed tickets 1 and 4 a few hours old, so a fresh database has one ticket at risk and one breached.
+- Package `sla`: `SlaCalculator` (the rules, no database, no clock), `SlaService`, `SlaStatus`.
+- Tools `get_sla_status` and `list_sla_at_risk` (scope `tickets.read`) and `extend_sla` (new scope `sla.write`).
+- Resource `sla://policy`: the policy table in Markdown.
+- Tests: `SlaCalculatorTest` (plain JUnit), `SlaServiceTest` (real database, fixed clock), `SlaToolsTest` (MCP client), `SlaSecurityTest` (scopes), and the tool contract snapshot with the three new tools.
+- With the `oauth` profile, the client needs the new scope. In `section-09-supporthub-auth`, add `- sla.write` under the scopes of the `support-copilot` client.

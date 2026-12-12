@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.acme/supporthub-mcp",
+  "title": "SupportHub",
+  "description": "Help desk tools: tickets, customers and knowledge base articles.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/acme/supporthub-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://supporthub.example.com/mcp",
+      "headers": [
+        {
+          "name": "X-API-key",
+          "description": "API key, as id.secret",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/acme/supporthub-mcp:0.1.0",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://localhost:8080/mcp"
+      }
+    }
+  ]
+}
