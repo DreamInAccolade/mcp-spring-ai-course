@@ -1,0 +1,224 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "13.1",
+ "title": "Capstone challenge: an SLA module for SupportHub",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 13  ·  Lecture 1",
+    "title": "Capstone challenge",
+    "subtitle": "An SLA module for SupportHub",
+    "hero": "award",
+    "chips": [
+     "award",
+     "toolbox",
+     "shield",
+     "list-check"
+    ]
+   },
+   "beats": [
+    "Welcome to the last section. You've seen every piece. Now it's your turn to put them together, without me holding the keyboard. In this lecture, I give you a feature request. You build it. Then, in the next two lectures, I show you my solution, and you compare."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The request",
+    "title": "Which tickets are about to be late?",
+    "bullets": [
+     "An SLA is a promise: resolved within a number of hours",
+     "The promise depends on the customer's plan and the priority",
+     "Agents want to see what is at risk, before it's late",
+     "Sometimes the customer agrees to wait: extend the deadline"
+    ],
+    "icons": [
+     "user-check",
+     "table",
+     "gauge",
+     "comments"
+    ],
+    "hero": "gauge"
+   },
+   "beats": [
+    "Here's the request, the way a product manager would say it. Which tickets are about to be late?",
+    "Support teams work with S L As. Service level agreements. A promise that a ticket is resolved within a number of hours.",
+    "The promise isn't the same for everyone. It depends on the customer's plan, and on the ticket's priority.",
+    "The team wants the Copilot to tell them what's at risk, before the deadline passes. Not after.",
+    "And sometimes the customer says, no rush, I'm away until Monday. Then an agent should be able to give the ticket more time."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "grid",
+    "kicker": "The policy",
+    "title": "Hours to resolve a ticket",
+    "cards": [
+     [
+      "Enterprise",
+      "Urgent 2, high 8, medium 24, low 72",
+      "building"
+     ],
+     [
+      "Pro",
+      "Urgent 4, high 24, medium 48, low 120",
+      "briefcase"
+     ],
+     [
+      "Free",
+      "Urgent 24, high 72, medium 120, low 240",
+      "users"
+     ],
+     [
+      "At risk",
+      "Less than a quarter of the time is left",
+      "gauge"
+     ]
+    ]
+   },
+   "beats": [
+    "Here's the policy to implement. Pause the video if you want to copy it. It's also in the repository's read me file.",
+    "Enterprise customers get the shortest times. Two hours for an urgent ticket, up to seventy-two for a low one.",
+    "Pro customers. Four hours for urgent, up to a hundred and twenty.",
+    "Free customers. From twenty-four hours, to two hundred and forty.",
+    "And one more rule. A ticket is at risk when less than a quarter of its time is left. The clock starts when the ticket is created."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Your mission",
+    "title": "What the server must offer",
+    "bullets": [
+     "get_sla_status: deadline, minutes left and state of one ticket",
+     "list_sla_at_risk: at risk or breached, earliest deadline first",
+     "extend_sla: add hours, with a reason, and keep who did it",
+     "sla://policy: the policy, as a resource the model can read"
+    ],
+    "icons": [
+     "search",
+     "list-check",
+     "wand",
+     "file-code"
+    ],
+    "hero": "toolbox"
+   },
+   "beats": [
+    "So, your mission. Four things.",
+    "A tool, get S L A status. For one ticket, it returns the deadline, the minutes left, and a state. On track, at risk, breached, or met.",
+    "A tool, list S L A at risk. Tickets still being worked on, at risk or breached, with the earliest deadline first.",
+    "A tool, extend S L A. It adds hours to one ticket. It needs a reason, and it records who granted it.",
+    "And a resource, S L A policy. The table you just saw, so a model can read the rules without calling a tool."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Done means",
+    "title": "The production checklist",
+    "bullets": [
+     "Reading needs tickets.read; extending needs a new scope, sla.write",
+     "The rules are tested without a database",
+     "The tools are tested through a real MCP client",
+     "The tool contract snapshot is updated, on purpose"
+    ],
+    "icons": [
+     "shield",
+     "check",
+     "plug",
+     "list-check"
+    ],
+    "hero": "shield"
+   },
+   "beats": [
+    "A feature isn't done when it works on your machine. Here's what done means.",
+    "Security. Reading the status needs the tickets dot read scope. Extending a deadline is a new kind of power, so it gets a new scope. S L A dot write.",
+    "The rules, like what at risk means, have tests that need no database. They should run in milliseconds.",
+    "The tools are tested through a real MCP client, like in section ten. Including a wrong ticket number, and too many hours.",
+    "And the contract test from section ten will fail, because the tool list changes. Good. Review the difference, then accept it."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Hints",
+    "title": "Before you start",
+    "bullets": [
+     "Start from the Section 11 folder",
+     "Don't change the Ticket class: add tables with a new migration",
+     "Don't call Instant.now() in the rules: pass the time in",
+     "Write the tool descriptions for a model that never saw the code"
+    ],
+    "icons": [
+     "rocket",
+     "database",
+     "lightbulb",
+     "comments"
+    ],
+    "hero": "lightbulb"
+   },
+   "beats": [
+    "A few hints, and then you're on your own.",
+    "Start from the section eleven folder. It has security, tests, and metrics already.",
+    "Don't change the ticket class. Add what you need in new tables, with a new Flyway migration. A module you can add without touching the old code is a module you can remove.",
+    "Don't ask for the current time inside the rules. Pass the time in. Your tests will thank you.",
+    "And write the descriptions for a reader who has never seen your code. Because that's exactly what the model is."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Your turn",
+    "bullets": [
+     "Three tools and one resource",
+     "A new scope for the write tool",
+     "Tests for the rules and the tools",
+     "Then compare with my solution"
+    ],
+    "icons": [
+     "toolbox",
+     "shield",
+     "list-check",
+     "search"
+    ],
+    "next": "Next: my solution, part 1",
+    "hero": "award",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So, three tools, one resource, one new scope, and tests. Give yourself an hour or two. You'll get stuck somewhere, and that's where the learning is.",
+    "Stop the video here, and build it. When you're done, or really stuck, come back. I'll show you how I did it."
+   ]
+  }
+ ]
+}

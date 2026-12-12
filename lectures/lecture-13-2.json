@@ -1,0 +1,326 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "13.2",
+ "title": "Capstone solution, part 1: tools and resources",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 13  ·  Lecture 2",
+    "title": "Solution, part 1",
+    "subtitle": "Tools and resources",
+    "hero": "toolbox",
+    "chips": [
+     "database",
+     "code",
+     "toolbox",
+     "file-code"
+    ]
+   },
+   "beats": [
+    "Welcome back. I hope you tried it first. Here's my solution. It's in the repository, in the section thirteen folder. Yours may look different, and that's fine. What matters is the reasons behind each choice."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "path",
+    "kicker": "Design",
+    "title": "Four small layers",
+    "steps": [
+     [
+      "Data",
+      "Two new tables, in V3__sla.sql",
+      "database"
+     ],
+     [
+      "Rules",
+      "SlaCalculator: no database, no clock",
+      "lightbulb"
+     ],
+     [
+      "Service",
+      "SlaService puts them together",
+      "gears"
+     ],
+     [
+      "MCP",
+      "SlaTools and SlaResources",
+      "toolbox"
+     ]
+    ],
+    "highlight": 2,
+    "note": "The Ticket class and the old tables stay exactly as they were"
+   },
+   "beats": [
+    "Before any code, the design. Four small layers.",
+    "Data. Two new tables, in a third Flyway migration.",
+    "Rules. One small class that knows what at risk means. It has no database and no clock inside.",
+    "A service that loads the ticket, the policy and the extensions, and asks the rules.",
+    "And on top, the MCP layer. A tools class and a resources class. They're thin. That's been our rule since section four.",
+    "And nothing old changes. The ticket class stays exactly as it was."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "code",
+    "kicker": "Data",
+    "title": "Two tables",
+    "file": "V3__sla.sql  (excerpt)",
+    "code": "CREATE TABLE sla_policy (\n    id            BIGSERIAL PRIMARY KEY,\n    plan          VARCHAR(20) NOT NULL,\n    priority      VARCHAR(20) NOT NULL,\n    resolve_hours INT         NOT NULL CHECK (resolve_hours > 0),\n    UNIQUE (plan, priority)\n);\n\nCREATE TABLE sla_extension (\n    id         BIGSERIAL PRIMARY KEY,\n    ticket_id  BIGINT       NOT NULL REFERENCES ticket(id),\n    hours      INT          NOT NULL CHECK (hours > 0),\n    reason     VARCHAR(300) NOT NULL,\n    granted_by VARCHAR(80)  NOT NULL,\n    created_at TIMESTAMPTZ  NOT NULL DEFAULT now()\n);",
+    "steps": [
+     {
+      "lines": [
+       1,
+       7
+      ],
+      "note": "The policy is data, not code",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       9,
+       16
+      ],
+      "note": "Rows are only added: a history for free",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "The data first.",
+    "The policy is a table. One row for each plan and priority, with the hours. Twelve rows. When the business changes a number, it's an update, not a release.",
+    "And extensions get their own table. Each row says which ticket, how many hours, why, and who granted it. I never update these rows, I only add. So the table is also the history. If someone asks, who gave this ticket two more days, the answer is there."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Rules",
+    "title": "The whole policy logic",
+    "file": "SlaCalculator.java  (excerpt)",
+    "code": "static SlaState state(Instant createdAt, Instant dueAt,\n                      Instant finishedAt, Instant now) {\n    if (finishedAt != null) {\n        return finishedAt.isAfter(dueAt)\n                ? SlaState.BREACHED : SlaState.MET;\n    }\n    if (!now.isBefore(dueAt)) {\n        return SlaState.BREACHED;\n    }\n    long total = Duration.between(createdAt, dueAt).toMinutes();\n    long left = Duration.between(now, dueAt).toMinutes();\n    return left < total * AT_RISK_SHARE\n            ? SlaState.AT_RISK : SlaState.ON_TRACK;\n}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       2
+      ],
+      "note": "Everything comes in as an argument",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       3,
+       6
+      ],
+      "note": "Finished: met or breached, forever",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       7,
+       13
+      ],
+      "note": "Still open: compare with now",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Now the rules. This one method is the whole logic.",
+    "Look at the arguments. When the ticket was created, when it's due, when it was finished, and what time it is now. Everything comes in from outside. No repository, no system clock.",
+    "If the ticket is finished, the state is fixed. Met if it was finished in time, breached if not. One honest shortcut. Our ticket has no closing time, so my service passes in its last update. In a real system, store when the ticket was resolved.",
+    "If it's still open, we compare with now. Past the deadline, breached. Less than a quarter of the time left, at risk. Otherwise, on track. The due date is simple too. Creation time, plus the policy hours, plus the extensions."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Result",
+    "title": "What the tools return",
+    "file": "SlaStatus.java",
+    "code": "public record SlaStatus(long ticketId, String subject,\n                        String customer, Plan plan,\n                        Priority priority, Status status,\n                        int targetHours, int extraHours,\n                        Instant dueAt, long minutesLeft,\n                        SlaState state) {\n}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       3
+      ],
+      "note": "Enough context to answer without a second call",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       4,
+       6
+      ],
+      "note": "The answer, and how it was computed",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "The service returns this record, and so do the tools.",
+    "It starts with context. The ticket's subject, the customer, the plan, the priority. So when the model lists five late tickets, it can tell the user what they're about, without calling get ticket five times.",
+    "Then the answer. The policy hours, the extra hours, the due date, the minutes left, and the state. Minutes left goes negative when the ticket is late. I return the inputs too, so the model can explain the result. Four hours by policy, plus two granted."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "code",
+    "kicker": "Tools",
+    "title": "Thin, and well described",
+    "file": "SlaTools.java  (excerpt)",
+    "code": "@PreAuthorize(\"hasAuthority('SCOPE_tickets.read')\")\n@McpTool(name = \"list_sla_at_risk\",\n        description = \"\"\"\n                List open and in-progress tickets whose SLA is \\\n                AT_RISK or BREACHED, earliest deadline first. \\\n                Use it to decide what to work on next.\"\"\",\n        annotations = @McpAnnotations(readOnlyHint = true,\n                destructiveHint = false, openWorldHint = false))\npublic List<SlaStatus> listSlaAtRisk(\n        @McpToolParam(required = false,\n                description = \"Max results, 1 to 50 (default 10)\")\n        Integer limit) {\n    return sla.atRisk(limit == null ? 10 : limit);\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       6
+      ],
+      "note": "What it returns, in which order, and when to use it",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       7,
+       8
+      ],
+      "note": "Read only, said out loud",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       9,
+       14
+      ],
+      "note": "One line of code: the service does the work",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Here's one of the three tools. List S L A at risk.",
+    "The description says what comes back, in which order, and when to use it. To decide what to work on next. That last sentence is for the model. It connects the tool to a question a user really asks.",
+    "The annotations say it's read only. Remember, the defaults say the opposite.",
+    "And the method is one line. The limit is optional, with a default, and the service clamps it. The other two tools look the same. Extend S L A takes the ticket, the hours, and a reason."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "code",
+    "kicker": "Resource",
+    "title": "The policy, readable",
+    "file": "SlaResources.java  (excerpt)",
+    "code": "@McpResource(uri = \"sla://policy\", name = \"sla-policy\",\n        description = \"\"\"\n                Hours allowed to resolve a ticket, by customer \\\n                plan and ticket priority\"\"\",\n        mimeType = \"text/markdown\")\npublic String policy() {\n    var md = new StringBuilder(HEADER);\n    for (SlaPolicy p : sla.policy()) {\n        md.append(\"| \").append(p.getPlan()).append(\" | \")\n          .append(p.getPriority()).append(\" | \")\n          .append(p.getResolveHours()).append(\" |\\n\");\n    }\n    return md.toString();\n}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       5
+      ],
+      "note": "A fixed URI, Markdown inside",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       12
+      ],
+      "note": "Built from the table, so it's never out of date",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "And the resource.",
+    "A fixed address, S L A, colon, slash slash, policy. It returns Markdown, a small table. Models read Markdown tables very well.",
+    "It's built from the policy table in the database. So if someone changes a number, the resource says the new number. On the slide, HEADER stands for a text block you'll find in the repository, with the title and one sentence about the at risk rule."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Run it",
+    "title": "A fresh database, four calls",
+    "bullets": [
+     "Ticket 4: 4 hours allowed, 6 hours old: BREACHED, minus 120 minutes",
+     "The at risk list: ticket 4 first, then ticket 1 with 59 minutes left",
+     "Extend ticket 1 by 4 hours: ON_TRACK again",
+     "Extend ticket 5, already resolved: a clear tool error"
+    ],
+    "icons": [
+     "gauge",
+     "list-check",
+     "wand",
+     "shield"
+    ],
+    "hero": "terminal"
+   },
+   "beats": [
+    "Let's run it, on a fresh database. My migration makes two seed tickets a few hours old, so there's something to see. Your minutes will differ from mine, because the clock keeps running.",
+    "Get S L A status for ticket four. It's urgent, for a pro customer. Four hours allowed, and it's six hours old. Breached, and minutes left says minus one hundred and twenty.",
+    "The at risk list. Ticket four first, then ticket one. Enterprise, high, eight hours allowed, fifty-nine minutes left.",
+    "I extend ticket one by four hours, because the customer is away until Monday. It comes back on track.",
+    "And I try to extend ticket five, which is already resolved. The tool answers with an error the model can read. Ticket five is resolved, its S L A clock has stopped, so there's nothing to extend."
+   ]
+  },
+  {
+   "id": "s09",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Part 1 done",
+    "bullets": [
+     "New tables, old code untouched",
+     "Rules with no database and no clock",
+     "Results that explain themselves",
+     "Thin tools, one honest resource"
+    ],
+    "icons": [
+     "database",
+     "lightbulb",
+     "comments",
+     "toolbox"
+    ],
+    "next": "Next: security, tests and deploy",
+    "hero": "toolbox",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "So that's the feature. New tables, a small class of pure rules, a service, and a thin MCP layer on top.",
+    "It works. But is it done? Not by our own checklist. Next, the scope, the tests, and what changes for production."
+   ]
+  }
+ ]
+}

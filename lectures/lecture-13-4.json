@@ -1,0 +1,205 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "13.4",
+ "title": "Where MCP is going and what to learn next",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 13  ·  Lecture 4",
+    "title": "Where MCP is going",
+    "subtitle": "And what to learn next",
+    "hero": "rocket",
+    "chips": [
+     "rocket",
+     "route",
+     "graduation",
+     "star"
+    ]
+   },
+   "beats": [
+    "You made it to the last lecture. Before we say goodbye, let's look ahead. Where is the protocol going? What does that mean for the server you just built? And what should you learn next?"
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "The roadmap",
+    "title": "Five priorities, set in August 2026",
+    "bullets": [
+     "Agentic messaging: servers that push events, tasks toward the core",
+     "One transport: Streamable HTTP, also over stdio; caching with ETags",
+     "Agent identity: DPoP, and agents acting for a user",
+     "Better primitives: a cleaner tool result, progressive discovery",
+     "SDKs: generated from the spec and conformance-tested, as an experiment"
+    ],
+    "icons": [
+     "comments",
+     "plug",
+     "fingerprint",
+     "toolbox",
+     "check"
+    ],
+    "hero": "route"
+   },
+   "beats": [
+    "The MCP maintainers publish a roadmap. Its five priorities were set in August 2026, and the page was last updated in November. It's a direction, not a promise, and it says so itself.",
+    "One. Messaging for agents. Ways for a server to tell a client that something happened, instead of being polled. And the tasks extension from section seven. The maintainers want to bring it into the core protocol, eventually.",
+    "Two. One transport. The idea is to speak Streamable HTTP over standard input and output too, so local and remote servers work the same way. And better caching, with E tags.",
+    "Three. Identity for agents. Today, authorization assumes a person in front of a browser. More and more, the caller is an agent acting for someone. D pop, a way to bind a token to its holder, is on the list.",
+    "Four. Better primitives. A cleaner shape for tool results, and progressive discovery, so a client can learn a server's tools as it needs them.",
+    "Five. A better experience with the S D Ks. One experiment is to generate an S D K and its examples from the specification, and to check them with the conformance test suite."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "For your server",
+    "title": "What that means today",
+    "bullets": [
+     "Stateless was the right bet: the roadmap builds on it",
+     "Few tools, well described, will matter even more",
+     "Standard OAuth now: agent identity should be an upgrade, not a rewrite",
+     "For long work: progress or a job ID today, tasks when the SDK has them"
+    ],
+    "icons": [
+     "bolt",
+     "toolbox",
+     "shield",
+     "gauge"
+    ],
+    "hero": "server"
+   },
+   "beats": [
+    "What does that mean for SupportHub, and for your own servers?",
+    "Going stateless was the right bet. The roadmap starts from the July 2026 protocol we used, and builds on it.",
+    "A small set of well described tools will matter even more. Progressive discovery is about finding the right tool without loading the whole catalog. Good names and descriptions are the part you control.",
+    "Because we used standard OAuth, with scopes and audiences, the identity work should arrive as an upgrade. Not a rewrite.",
+    "And for long running work, keep doing what we said in section seven. Progress for minutes, a job ID for hours. Move to tasks when the Java S D K supports them."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Stay current",
+    "title": "Four places to watch",
+    "bullets": [
+     "The spec changelog on modelcontextprotocol.io",
+     "The Spring AI release notes and upgrade notes",
+     "The MCP Java SDK releases",
+     "Your own contract and security tests, on every upgrade"
+    ],
+    "icons": [
+     "file-code",
+     "rocket",
+     "code",
+     "list-check"
+    ],
+    "hero": "search"
+   },
+   "beats": [
+    "This field moves fast. Here's how I keep up, without reading everything.",
+    "The specification has a change log for each version. It's one page, and it's the source. New versions are now planned every six months, and the next one is targeted for the end of March 2027.",
+    "Spring AI's release notes, and above all the upgrade notes. In section twelve, one line in there explained why our tool's error message had disappeared.",
+    "The releases of the MCP Java S D K, which Spring AI builds on.",
+    "And your own tests. When you upgrade, the contract test and the security tests tell you in minutes whether something moved. That's why we wrote them."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "What to learn next",
+    "title": "Four directions",
+    "bullets": [
+     "Wrap one real API from your own work, with three tools at most",
+     "Go deeper on the agent side: evals, memory, guardrails",
+     "Go deeper on OAuth: it's where real projects often get stuck",
+     "Teach it: show your team a working server"
+    ],
+    "icons": [
+     "plug",
+     "robot",
+     "key",
+     "users"
+    ],
+    "hero": "graduation"
+   },
+   "beats": [
+    "So what should you learn next?",
+    "First, build something real. Take one API from your own work, and wrap it like in section twelve. Three tools at most. A small server that people use beats a big one that's never finished.",
+    "Second, the agent side. We built one Copilot. Evaluations, memory and guardrails for agents are a field of their own, and Spring AI keeps growing there.",
+    "Third, OAuth. Often, real MCP projects don't get stuck on the tools. They get stuck on who is allowed to call them.",
+    "And fourth, teach it. Show your team a working server. Explaining something is the best way to find out what you really understood."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Thank you",
+    "title": "One last thing",
+    "bullets": [
+     "The code is yours: a project for every coding section",
+     "I plan to keep the course current as Spring AI and the spec move",
+     "Questions: the Q and A section, I read it",
+     "An honest rating helps the next student decide"
+    ],
+    "icons": [
+     "code",
+     "rocket",
+     "comments",
+     "star"
+    ],
+    "hero": "star"
+   },
+   "beats": [
+    "And one last thing. Thank you.",
+    "The repository is yours. Every coding section has its project in there, and each one is a complete Maven project. Copy what you need.",
+    "I plan to keep this course current. When something important changes in Spring AI or in the specification, look for a short update lecture at the end.",
+    "If you have a question, use the Q and A section. I read it.",
+    "And if you have a minute, leave an honest rating. It really helps the next developer decide if this course is for them."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "title",
+    "kicker": "That's a wrap",
+    "title": "Go build your server",
+    "subtitle": "See you in the Q&A",
+    "hero": "award",
+    "chips": [
+     "award",
+     "star"
+    ]
+   },
+   "beats": [
+    "In the first lecture, I said you were sitting in the perfect seat, because you own the data and the logic that agents need. Now you know how to open them to an agent, safely. You can design the tools, secure them, test them, run them, and explain every choice. That's rare, and it's valuable. Now go build your server. I can't wait to hear what you made. Take care."
+   ]
+  }
+ ]
+}

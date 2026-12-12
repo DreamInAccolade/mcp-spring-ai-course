@@ -1,0 +1,267 @@
+{
+ "voice_name": "Hamada - Educational",
+ "voice_id": "Yo0cpEzINnEtCXAH8og5",
+ "model_id": "eleven_v4",
+ "language_code": "en",
+ "voice_settings": {
+  "stability": 0.6,
+  "similarity_boost": 0.9,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 4242,
+ "timing": {
+  "lead": 0.8,
+  "segment_end": 2.0,
+  "anim": 0.6,
+  "tempo": 0.93,
+  "xfade": 0.7,
+  "reveal_early": 0.25
+ },
+ "course": "mcp-spring-ai",
+ "lecture": "13.3",
+ "title": "Capstone solution, part 2: security, tests, deploy",
+ "segments": [
+  {
+   "id": "s01",
+   "slide": {
+    "kind": "title",
+    "kicker": "Section 13  ·  Lecture 3",
+    "title": "Solution, part 2",
+    "subtitle": "Security, tests, deploy",
+    "hero": "shield",
+    "chips": [
+     "shield",
+     "list-check",
+     "cubes",
+     "rocket"
+    ]
+   },
+   "beats": [
+    "The feature works. Now let's make it something you'd put in front of real customers. A scope for the dangerous tool, tests at three levels, and a look at what changes on the way to production."
+   ]
+  },
+  {
+   "id": "s02",
+   "slide": {
+    "kind": "code",
+    "kicker": "Security",
+    "title": "A new scope, in two places",
+    "file": "SlaTools.java + auth server application.yaml  (simplified)",
+    "code": "// SupportHub: the tool asks for the new scope\n@PreAuthorize(\"hasAuthority('SCOPE_sla.write')\")\n@McpTool(name = \"extend_sla\", ...)\npublic SlaStatus extendSla(long ticketId, int hours,\n                           String reason) {\n\n# Auth server: who may ask for it\nsupport-copilot:\n  registration:\n    scopes:\n      - tickets.read\n      - tickets.write\n      - sla.write",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "Not tickets.write: a separate power",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       8,
+       13
+      ],
+      "note": "Only clients on this list can get it",
+      "tag": "KEY IDEA"
+     }
+    ]
+   },
+   "beats": [
+    "Security first.",
+    "Extend S L A doesn't reuse tickets dot write. Moving a deadline changes what the company promised a customer. That's a different power than adding a comment. So it has its own scope, and you can give one without the other.",
+    "A scope only exists if the authorization server hands it out. So in our auth server from section nine, I add S L A dot write to the Copilot's client. The read only bot doesn't get it."
+   ]
+  },
+  {
+   "id": "s03",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Tested live",
+    "title": "Three tokens, three answers",
+    "bullets": [
+     "Token without sla.write: Access Denied",
+     "The audit log shows outcome=denied, with the caller",
+     "Token with sla.write: the extension is saved, granted_by support-copilot",
+     "The read-only bot asks for sla.write: invalid_scope, no token"
+    ],
+    "icons": [
+     "shield",
+     "fingerprint",
+     "check",
+     "key"
+    ],
+    "hero": "key"
+   },
+   "beats": [
+    "I tested it with real tokens, against the real auth server.",
+    "A token with tickets dot read and tickets dot write. Extend S L A answers, access denied. As a tool error, like in section nine.",
+    "And the audit log has the line. Tool, extend S L A. Caller, support copilot. Outcome, denied. I didn't write any audit code for the new tools. The aspect from section nine sees every tool.",
+    "A token that also has S L A dot write. The call works, and the row in the extension table says, granted by support copilot.",
+    "And when the read only bot asks the auth server for the new scope, it doesn't get a token at all. Invalid scope."
+   ]
+  },
+  {
+   "id": "s04",
+   "slide": {
+    "kind": "code",
+    "kicker": "Tests 1",
+    "title": "The rules, in milliseconds",
+    "file": "SlaCalculatorTest.java  (excerpt)",
+    "code": "static final Instant CREATED = Instant.parse(\"2026-12-01T08:00:00Z\");\nstatic final Instant DUE = SlaCalculator.dueAt(CREATED, 8, 0);\n\n@Test\nvoid exactlyAQuarterLeftIsStillOnTrack() {\n    assertThat(stateAfter(Duration.ofHours(6)))\n            .isEqualTo(SlaState.ON_TRACK);\n}\n\n@Test\nvoid lessThanAQuarterLeftIsAtRisk() {\n    assertThat(stateAfter(Duration.ofHours(6).plusMinutes(1)))\n            .isEqualTo(SlaState.AT_RISK);\n}",
+    "steps": [
+     {
+      "lines": [
+       1,
+       2
+      ],
+      "note": "Fixed dates: no Spring, no database",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       4,
+       14
+      ],
+      "note": "The edges are where the bugs live",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Now the tests. Level one, the rules.",
+    "This is plain J Unit. No Spring, no database, no container. An eight hour ticket, created at eight in the morning. Seven tests run in a few milliseconds.",
+    "And because the time is an argument, I can test the edges exactly. After six hours, exactly a quarter is left. Still on track. One minute later, at risk. Try to test that with the real clock."
+   ]
+  },
+  {
+   "id": "s05",
+   "slide": {
+    "kind": "code",
+    "kicker": "Tests 2",
+    "title": "The service, with a clock you control",
+    "file": "SlaServiceTest.java  (excerpt)",
+    "code": "@Autowired SlaService sla;\n@MockitoBean Clock clock;\n\n@Test\nvoid anExtensionMovesTheDeadline() {\n    long id = newTicket(\"Nova Logistics\", Priority.URGENT);\n    timeIs(hoursFromNow(5));\n\n    var extended = sla.extend(id, 2, \"Customer is away until noon\");\n\n    assertThat(extended.extraHours()).isEqualTo(2);\n    assertThat(extended.state()).isEqualTo(SlaState.AT_RISK);\n}\n\nvoid timeIs(Instant instant) {\n    when(clock.instant()).thenReturn(instant);\n}",
+    "steps": [
+     {
+      "lines": [
+       2,
+       2
+      ],
+      "note": "The Clock is a bean, so a test can replace it",
+      "tag": "KEY IDEA"
+     },
+     {
+      "lines": [
+       6,
+       7
+      ],
+      "note": "A real ticket, then five hours later",
+      "tag": "TIP"
+     },
+     {
+      "lines": [
+       9,
+       12
+      ],
+      "note": "Breached, plus two hours: at risk",
+      "tag": "TIP"
+     }
+    ]
+   },
+   "beats": [
+    "Level two, the service, with the real database from Testcontainers.",
+    "The service doesn't call instant now. It asks a clock, and the clock is a Spring bean. So the test replaces it with a mock, and decides what time it is.",
+    "I create a real urgent ticket for a pro customer. Four hours allowed. Then I say, it's five hours later.",
+    "The ticket is breached. I extend it by two hours. Now the deadline is at six hours, one hour away. Less than a quarter of six hours, so the state is at risk. Policy, extension and rules, checked together."
+   ]
+  },
+  {
+   "id": "s06",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Tests 3",
+    "title": "Through the protocol",
+    "bullets": [
+     "SlaToolsTest: a real MCP client calls the three tools and the resource",
+     "SlaSecurityTest: signed test tokens, with and without sla.write",
+     "The contract test failed, as it should: 60 new lines to review",
+     "71 tests green, 22 of them new"
+    ],
+    "icons": [
+     "plug",
+     "shield",
+     "list-check",
+     "check"
+    ],
+    "hero": "list-check"
+   },
+   "beats": [
+    "Level three, through the protocol, the way a client sees it.",
+    "One test class starts the server and uses a real MCP client. The read tools, the extension, a wrong ticket number, too many hours, and the policy resource.",
+    "One class for security, with signed test tokens like in section ten. Tickets dot write alone is denied, and the denial is in the audit log. With S L A dot write, it works.",
+    "And the contract test from section ten failed, exactly as planned. Three new tools, sixty new lines in the snapshot. I read them, and accepted them with the update flag.",
+    "Seventy-one tests in total. Twenty-two of them are new."
+   ]
+  },
+  {
+   "id": "s07",
+   "slide": {
+    "kind": "bullets",
+    "kicker": "Deploy",
+    "title": "What changes for production",
+    "bullets": [
+     "Flyway applies V3 at startup: new tables only, safe for a rolling update",
+     "The demo UPDATE at the end of my migration is for the course: remove it",
+     "Metrics, audit and rate limits cover the new tools with no extra code",
+     "Native image: add SlaStatus to the reflection list, rebuild, and test"
+    ],
+    "icons": [
+     "database",
+     "lightbulb",
+     "gauge",
+     "cubes"
+    ],
+    "hero": "rocket"
+   },
+   "beats": [
+    "Last, deployment. What changes?",
+    "The database. Flyway applies the new migration when the first new instance starts. It only adds tables. So old instances keep working during a rolling update.",
+    "One warning. The end of my migration changes the age of two seed tickets, so the demo has something to show. That's for the course. Never ship that.",
+    "Metrics, the audit log, and the rate limit already cover the new tools. They hang on every tool call, not on tool names.",
+    "And if you ship the native image from section eleven, a new record returned by a tool goes on the reflection list. I added S L A status there. Then rebuild the native image and call the tools, because that's the only way to know."
+   ]
+  },
+  {
+   "id": "s08",
+   "slide": {
+    "kind": "recap",
+    "kicker": "Recap",
+    "title": "Capstone done",
+    "bullets": [
+     "A scope for each kind of power",
+     "Rules, service, protocol: three test levels",
+     "Additive database changes",
+     "Everything from the course, in one feature"
+    ],
+    "icons": [
+     "shield",
+     "list-check",
+     "database",
+     "award"
+    ],
+    "next": "Next: where MCP is going",
+    "hero": "award",
+    "chips": [
+     "check",
+     "star"
+    ]
+   },
+   "beats": [
+    "And that's the capstone. One feature, and you used almost everything from the course. Tool design, resources, scopes, the audit log, three levels of tests, and a safe deployment.",
+    "If your solution works and you can explain your choices, you're ready to do this at work. One lecture left. Let's look at what's coming."
+   ]
+  }
+ ]
+}
